@@ -40,3 +40,7 @@ htmlcov/
 
 # File unggahan pengguna
 uploads/
+
+# Database lokal SQLite (testing/dev)
+*.db
+*.sqlite3
