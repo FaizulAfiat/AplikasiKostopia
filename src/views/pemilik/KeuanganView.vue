@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { Capacitor } from '@capacitor/core'
 import { keuanganApi, tagihanApi } from '@/services/endpoints'
 import { useUiStore } from '@/stores/ui'
-import { formatDate, formatMonth, formatRelative, formatRupiah, statusTone, todayISO } from '@/utils/format'
+import { formatDate, formatRupiah, statusTone, todayISO } from '@/utils/format'
+import { billMeta, buildMonthOptions, monthRange } from '@/utils/keuangan'
 import AppHeader from '@/components/app/AppHeader.vue'
 import SegmentedTabs from '@/components/app/SegmentedTabs.vue'
 import StateBlock from '@/components/app/StateBlock.vue'
@@ -40,17 +41,7 @@ watch(tab, (value) => {
 // =========================================================
 const STATUSES = ['Menunggu Verifikasi', 'Lunas', 'Ditolak', 'Belum Bayar']
 
-function periodeOf(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-}
-
-const monthOptions = (() => {
-  const now = new Date()
-  return Array.from({ length: 6 }, (_, i) => {
-    const value = periodeOf(new Date(now.getFullYear(), now.getMonth() - i, 1))
-    return { value, label: formatMonth(value) }
-  })
-})()
+const monthOptions = buildMonthOptions()
 
 /** Filter per penghuni (dari layar detail penghuni): ?penghuni=<id>&nama=<nama> */
 const tenantId = computed(() => (route.query.penghuni ? Number(route.query.penghuni) : null))
@@ -92,31 +83,17 @@ const statusPills = computed(() => [
 ])
 
 function clearTenant() {
-  const { penghuni, nama, ...rest } = route.query
-  router.replace({ query: rest })
+  const query = { ...route.query }
+  delete query.penghuni
+  delete query.nama
+  router.replace({ query })
   statusFilter.value = 'Menunggu Verifikasi'
   periode.value = monthOptions[0].value
-}
-
-function billMeta(bill) {
-  const parts = [`Kamar ${bill.kamar ?? '—'}`, bill.periode_label || formatMonth(bill.periode)]
-  if (bill.tanggal_unggah) parts.push(formatRelative(bill.tanggal_unggah))
-  return parts.join(' · ')
 }
 
 // =========================================================
 // Laporan
 // =========================================================
-function monthRange() {
-  const now = new Date()
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  const pad = (n) => String(n).padStart(2, '0')
-  return {
-    dari: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`,
-    sampai: `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`,
-  }
-}
-
 const range = reactive(monthRange())
 const report = reactive({ summary: null, transactions: [], loading: false, error: null, loaded: false })
 let reportReq = 0
