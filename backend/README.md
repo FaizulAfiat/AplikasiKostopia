@@ -1,77 +1,79 @@
-# Kostopia - FastAPI Framework Setup
+# Kostopia - FastAPI Backend
 
-FastAPI backend setup for Kostopia with modular clean architecture, environment configuration, and automatic interactive API documentation.
+Backend FastAPI + PostgreSQL untuk aplikasi Kostopia dengan arsitektur berlapis (`endpoints → services → models/schemas`).
 
-## Project Structure
+## Struktur Proyek
 
 ```text
-kostopia/
-├── .env                  # Local environment configuration
-├── .env.example          # Template environment configuration
-├── .gitignore            # Git ignored files & directories
-├── requirements.txt      # Python dependencies
-├── README.md             # Documentation
+backend/
+├── .env.example          # Template konfigurasi (salin ke .env)
+├── requirements.txt      # Dependency produksi (versi terkunci)
+├── requirements-dev.txt  # Dependency pengujian
+├── alembic.ini           # Konfigurasi migrasi database
+├── migrations/           # Skrip migrasi Alembic (skema awal sudah tersedia)
 ├── app/
-│   ├── __init__.py
-│   ├── main.py           # FastAPI application entrypoint & middleware
-│   ├── core/             # Application config and settings
-│   │   ├── __init__.py
-│   │   └── config.py
-│   ├── api/              # API routes & versions
-│   │   ├── __init__.py
-│   │   └── v1/
-│   │       ├── __init__.py
-│   │       ├── api.py
-│   │       └── endpoints/
-│   │           ├── __init__.py
-│   │           └── health.py
-│   ├── models/           # Database / ORM models
-│   ├── schemas/          # Pydantic data validation schemas
-│   └── services/        # Business logic layer
-└── tests/
-    ├── __init__.py
-    └── test_main.py      # Automated tests with pytest
+│   ├── main.py           # Entrypoint FastAPI, CORS, endpoint /uploads terautentikasi
+│   ├── seed.py           # Data contoh idempoten
+│   ├── core/             # config, database, security, rate_limit, waktu
+│   ├── api/v1/           # api.py (router + /health) & endpoints/
+│   ├── models/           # Model ORM SQLAlchemy
+│   ├── schemas/          # Validasi Pydantic
+│   └── services/         # Logika bisnis + paginasi
+├── docs/API.md           # Kontrak API
+└── tests/                # pytest (SQLite in-memory)
 ```
 
-## Getting Started
+## Menjalankan
 
-### 1. Activate Virtual Environment
+1. Aktifkan virtual environment (Windows PowerShell):
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   ```
+2. Pasang dependency:
+   ```powershell
+   pip install -r requirements-dev.txt
+   ```
+3. Salin `.env.example` menjadi `.env`, isi `DATABASE_URL` dan `SECRET_KEY` (min. 32 karakter acak):
+   ```powershell
+   python -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+4. Jalankan server:
+   ```powershell
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   ```
+5. Isi data contoh (opsional):
+   ```powershell
+   python -m app.seed           # jika database kosong
+   python -m app.seed --reset   # hapus & buat ulang seluruh data
+   ```
 
-**Windows (PowerShell):**
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+Endpoint penting:
+- API Root: http://127.0.0.1:8000/
+- Swagger UI: http://127.0.0.1:8000/docs
+- Health check (termasuk cek DB): http://127.0.0.1:8000/api/v1/health
 
-**Windows (Command Prompt):**
-```cmd
-.\.venv\Scripts\activate.bat
-```
-
-### 2. Install Dependencies (Already installed if setup script ran)
-
-```powershell
-pip install -r requirements.txt
-```
-
-### 3. Run Development Server
-
-```powershell
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Or using python module:
-```powershell
-python -m uvicorn app.main:app --reload
-```
-
-The server will be available at:
-- API Root: [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
-- Swagger UI Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- ReDoc Docs: [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
-- Health Check: [http://127.0.0.1:8000/api/v1/health](http://127.0.0.1:8000/api/v1/health)
-
-### 4. Run Tests
+## Migrasi Database
 
 ```powershell
-pytest
+alembic upgrade head                              # terapkan skema
+alembic revision --autogenerate -m "perubahan"    # setelah mengubah model
+alembic stamp head                                # untuk DB lama hasil create_all
 ```
+
+## Pengujian
+
+```powershell
+python -m pytest -q
+```
+
+Test memakai SQLite in-memory dan meng-override dependency database, jadi tidak memerlukan PostgreSQL.
+Cakupan mencakup autentikasi, guard peran/otorisasi kepemilikan, rate limit login, validasi upload
+(magic bytes/ukuran/tipe), proteksi file, paginasi, alur tagihan/verifikasi, keuangan, aspirasi, izin,
+pengumuman, penilaian, barang hilang, dan dasbor.
+
+## Aturan Keamanan
+
+- Login dibatasi 5 percobaan gagal per (klien, email) per 60 detik → `429`.
+- `/uploads/<nama>` hanya bisa diakses user terautentikasi (header Bearer atau `?token=`).
+- Upload dibatasi JPG/PNG/WEBP/PDF maks 5 MB, diverifikasi dengan magic bytes, nama file UUID.
+- `bukti_bayar_url` wajib berupa path `/uploads/...` yang valid.

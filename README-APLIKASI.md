@@ -50,6 +50,17 @@ Di HP, `localhost` berarti HP itu sendiri, jadi aplikasi perlu alamat laptop yan
 
 Emulator Android otomatis memakai `http://10.0.2.2:8000` (alamat laptop dari dalam emulator).
 
+## Pengujian & Lint
+
+```powershell
+npm run lint      # ESLint untuk src/
+npm test          # Vitest: utils, services, composables, stores
+npm run coverage  # laporan cakupan (coverage/)
+npm run build     # validasi build produksi
+```
+
+Test backend: `cd backend` lalu `.\.venv\Scripts\python.exe -m pytest -q`.
+
 ## Struktur kode
 
 ```
