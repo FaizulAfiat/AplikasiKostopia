@@ -1,12 +1,13 @@
-from typing import List
+from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from app.models.domain import Room, KAMAR_DIHUNI
 from app.schemas.kamar import RoomCreate, RoomUpdate
+from app.services.pagination import paginate_query
 
-def get_all_kamar(db: Session) -> List[Room]:
+def get_all_kamar(db: Session, skip: int = 0, limit: Optional[int] = None) -> List[Room]:
     """Mengambil semua daftar kamar kos (urut lantai lalu nomor)."""
-    return db.query(Room).order_by(Room.lantai, Room.nomor_kamar).all()
+    return paginate_query(db.query(Room).order_by(Room.lantai, Room.nomor_kamar), skip, limit).all()
 
 def get_kamar_by_id(db: Session, kamar_id: int) -> Room:
     """Mengambil satu kamar berdasarkan ID atau raise 404 jika tidak ditemukan."""

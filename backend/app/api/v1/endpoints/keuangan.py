@@ -20,8 +20,14 @@ def ringkasan(dari: Optional[date] = None, sampai: Optional[date] = None, db: Se
 
 
 @router.get("/transaksi", response_model=List[TransaksiOut])
-def transaksi(dari: Optional[date] = None, sampai: Optional[date] = None, db: Session = Depends(get_db)):
-    return keuangan_service.transaksi(db, dari, sampai)
+def transaksi(
+    dari: Optional[date] = None,
+    sampai: Optional[date] = None,
+    skip: int = Query(default=0, ge=0),
+    limit: Optional[int] = Query(default=None, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    return keuangan_service.transaksi(db, dari, sampai, skip, limit)
 
 
 @router.get("/pemasukan-bulanan", response_model=List[PemasukanBulanan])
@@ -30,8 +36,14 @@ def pemasukan_bulanan(bulan: int = Query(default=6, ge=1, le=24), db: Session = 
 
 
 @router.get("/pengeluaran", response_model=List[PengeluaranOut])
-def daftar_pengeluaran(dari: Optional[date] = None, sampai: Optional[date] = None, db: Session = Depends(get_db)):
-    return keuangan_service.list_pengeluaran(db, dari, sampai)
+def daftar_pengeluaran(
+    dari: Optional[date] = None,
+    sampai: Optional[date] = None,
+    skip: int = Query(default=0, ge=0),
+    limit: Optional[int] = Query(default=None, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    return keuangan_service.list_pengeluaran(db, dari, sampai, skip, limit)
 
 
 @router.post("/pengeluaran", response_model=PengeluaranOut, status_code=status.HTTP_201_CREATED)

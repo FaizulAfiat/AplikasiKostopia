@@ -11,6 +11,7 @@ from app.schemas.kendaraan import KendaraanOut
 from app.schemas.penghuni import PenghuniOut, SewaCreate, SewaOut
 from app.schemas.user import UserOut
 from app.services import tagihan as tagihan_service
+from app.services.pagination import slice_items
 
 
 def sewa_terakhir(user: User) -> Optional[Lease]:
@@ -47,7 +48,8 @@ def get_penghuni_user(db: Session, user_id: int) -> User:
     return user
 
 
-def list_penghuni(db: Session, status_sewa: Optional[str] = None, q: Optional[str] = None) -> List[PenghuniOut]:
+def list_penghuni(db: Session, status_sewa: Optional[str] = None, q: Optional[str] = None,
+                  skip: int = 0, limit: Optional[int] = None) -> List[PenghuniOut]:
     tagihan_service.pastikan_tagihan_bulan_ini(db)
     users = db.query(User).filter(User.peran == PeranPengguna.penghuni).all()
     hasil = []
@@ -66,6 +68,7 @@ def list_penghuni(db: Session, status_sewa: Optional[str] = None, q: Optional[st
         hasil.append((lease, user))
     # Terbaru dulu, yang Sudah Keluar di akhir
     hasil.sort(key=lambda x: (x[0].status_sewa == SEWA_KELUAR, -(x[0].tanggal_mulai.toordinal() if x[0].tanggal_mulai else 0), -x[0].id))
+    hasil = slice_items(hasil, skip, limit)
     return [penghuni_out(db, u) for _, u in hasil]
 
 

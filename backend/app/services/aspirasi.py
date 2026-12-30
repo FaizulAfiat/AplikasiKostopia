@@ -4,15 +4,19 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.models.domain import Aspiration, PeranPengguna, User
 from app.schemas.aspirasi import AspirasiCreate, AspirasiUpdate
+from app.services.pagination import paginate_query
 
 
-def list_aspirasi(db: Session, user: User, status_penanganan: Optional[str] = None) -> List[Aspiration]:
+def list_aspirasi(db: Session, user: User, status_penanganan: Optional[str] = None,
+                  skip: int = 0, limit: Optional[int] = None) -> List[Aspiration]:
     q = db.query(Aspiration)
     if user.peran != PeranPengguna.pemilik:
         q = q.filter(Aspiration.user_id == user.id)
     if status_penanganan:
         q = q.filter(Aspiration.status_penanganan == status_penanganan)
-    return q.order_by(Aspiration.created_at.desc(), Aspiration.id.desc()).all()
+    return paginate_query(
+        q.order_by(Aspiration.created_at.desc(), Aspiration.id.desc()), skip, limit
+    ).all()
 
 
 def buat_aspirasi(db: Session, user: User, data: AspirasiCreate) -> Aspiration:

@@ -1,18 +1,19 @@
 """Penilaian (rating bintang) & ulasan penghuni."""
-from typing import List
+from typing import List, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.models.domain import PeranPengguna, Rating, User
 from app.schemas.penilaian import PenilaianCreate
+from app.services.pagination import paginate_query
 
 DAFTAR_ASPEK = ["Kebersihan", "Keamanan", "Fasilitas", "Pelayanan", "Umum"]
 
 
-def list_penilaian(db: Session, user: User) -> List[Rating]:
+def list_penilaian(db: Session, user: User, skip: int = 0, limit: Optional[int] = None) -> List[Rating]:
     q = db.query(Rating)
     if user.peran != PeranPengguna.pemilik:
         q = q.filter(Rating.user_id == user.id)
-    return q.order_by(Rating.created_at.desc(), Rating.id.desc()).all()
+    return paginate_query(q.order_by(Rating.created_at.desc(), Rating.id.desc()), skip, limit).all()
 
 
 def buat_penilaian(db: Session, user: User, data: PenilaianCreate) -> Rating:

@@ -14,10 +14,12 @@ router = APIRouter()
 def daftar_penghuni(
     status_sewa: Optional[StatusSewa] = Query(default=None, alias="status"),
     q: Optional[str] = None,
+    skip: int = Query(default=0, ge=0),
+    limit: Optional[int] = Query(default=None, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user=Depends(get_pemilik_saja),
 ):
-    return penghuni_service.list_penghuni(db, status_sewa, q)
+    return penghuni_service.list_penghuni(db, status_sewa, q, skip, limit)
 
 
 @router.get("/belum-ditempatkan", response_model=List[UserOut])

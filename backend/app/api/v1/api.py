@@ -1,5 +1,9 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 from app.core.config import settings
+from app.core.database import get_db
 from app.api.v1.endpoints import (
     auth, profil_kos, kamar, files, penghuni, kendaraan, tagihan, keuangan,
     aspirasi, izin, pengumuman, aturan, penilaian, barang_hilang, dasbor,
@@ -9,10 +13,17 @@ from app.api.v1.endpoints import (
 api_router = APIRouter()
 
 
-# Cek kesehatan server (dipakai frontend untuk mengetes koneksi)
+# Cek kesehatan server + koneksi database (dipakai frontend untuk mengetes koneksi)
 @api_router.get("/health", tags=["health"])
-def health_check():
-    return {"status": "ok", "version": settings.PROJECT_VERSION}
+def health_check(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database tidak tersedia",
+        )
+    return {"status": "ok", "version": settings.PROJECT_VERSION, "database": "ok"}
 
 
 # Memasang endpoint autentikasi (register, login, profil) di /auth

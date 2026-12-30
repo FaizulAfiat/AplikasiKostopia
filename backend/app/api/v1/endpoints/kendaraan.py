@@ -1,5 +1,5 @@
-from typing import List
-from fastapi import APIRouter, Depends, Response, status
+from typing import List, Optional
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 from app.api.v1.endpoints.deps import get_pemilik_saja, get_validasi_user
 from app.core.database import get_db
@@ -10,8 +10,13 @@ router = APIRouter()
 
 
 @router.get("", response_model=List[KendaraanOut])
-def daftar_kendaraan(db: Session = Depends(get_db), current_user=Depends(get_validasi_user)):
-    return kendaraan_service.list_kendaraan(db, current_user)
+def daftar_kendaraan(
+    skip: int = Query(default=0, ge=0),
+    limit: Optional[int] = Query(default=None, ge=1, le=200),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_validasi_user),
+):
+    return kendaraan_service.list_kendaraan(db, current_user, skip, limit)
 
 
 @router.get("/ringkasan", response_model=RingkasanParkir)
