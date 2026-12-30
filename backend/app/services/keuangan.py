@@ -8,7 +8,6 @@ from app.core.waktu import awal_akhir_bulan, hari_ini, label_pendek, periode_dar
 from app.models.domain import Expense, Transaction, TAGIHAN_LUNAS
 from app.schemas.keuangan import PengeluaranCreate
 from app.services import tagihan as tagihan_service
-from app.services.pagination import paginate_query, slice_items
 
 
 def rentang(dari: Optional[date], sampai: Optional[date]) -> tuple[date, date]:
@@ -49,8 +48,7 @@ def ringkasan(db: Session, dari: Optional[date] = None, sampai: Optional[date] =
     }
 
 
-def transaksi(db: Session, dari: Optional[date] = None, sampai: Optional[date] = None,
-              skip: int = 0, limit: Optional[int] = None) -> List[dict]:
+def transaksi(db: Session, dari: Optional[date] = None, sampai: Optional[date] = None) -> List[dict]:
     dari, sampai = rentang(dari, sampai)
     hasil = []
     for t in _lunas_dalam(db, dari, sampai):
@@ -78,7 +76,7 @@ def transaksi(db: Session, dari: Optional[date] = None, sampai: Optional[date] =
     hasil.sort(key=lambda x: x["_urut"], reverse=True)
     for h in hasil:
         h.pop("_urut")
-    return slice_items(hasil, skip, limit)
+    return hasil
 
 
 def pemasukan_bulanan(db: Session, bulan: int = 6) -> List[dict]:
@@ -94,12 +92,10 @@ def pemasukan_bulanan(db: Session, bulan: int = 6) -> List[dict]:
     return hasil
 
 
-def list_pengeluaran(db: Session, dari: Optional[date] = None, sampai: Optional[date] = None,
-                     skip: int = 0, limit: Optional[int] = None) -> List[Expense]:
+def list_pengeluaran(db: Session, dari: Optional[date] = None, sampai: Optional[date] = None) -> List[Expense]:
     dari, sampai = rentang(dari, sampai)
-    q = db.query(Expense).filter(Expense.tanggal >= dari, Expense.tanggal <= sampai) \
-        .order_by(Expense.tanggal.desc(), Expense.id.desc())
-    return paginate_query(q, skip, limit).all()
+    return db.query(Expense).filter(Expense.tanggal >= dari, Expense.tanggal <= sampai) \
+        .order_by(Expense.tanggal.desc(), Expense.id.desc()).all()
 
 
 def tambah_pengeluaran(db: Session, data: PengeluaranCreate) -> Expense:

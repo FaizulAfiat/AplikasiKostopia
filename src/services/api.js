@@ -1,7 +1,9 @@
 // =========================================================
 // Klien HTTP untuk backend FastAPI Kostopia (lihat docs/API.md di branch backend)
 // =========================================================
-import { apiBaseUrl, TOKEN_KEY } from './config'
+import { apiBaseUrl } from './config'
+
+const TOKEN_KEY = 'kostopia.token'
 
 export class ApiError extends Error {
   constructor(message, status, detail) {
@@ -46,14 +48,8 @@ function extractMessage(detail, status) {
     const msg = detail[0]?.msg ?? 'Data tidak valid.'
     return msg.replace(/^Value error, /, '')
   }
-  if (detail && typeof detail === 'object') {
-    if (typeof detail.message === 'string') return detail.message
-    if (typeof detail.error === 'string') return detail.error
-  }
-  if (status === 401) return 'Email atau kata sandi salah.'
-  if (status === 404) return 'Layanan atau alamat backend tidak ditemukan (404). Pastikan server backend berjalan di port 8000.'
-  if (status >= 500) return 'Terjadi kesalahan di server backend. Coba lagi beberapa saat.'
-  return status ? `Permintaan gagal (Status: ${status}).` : 'Permintaan tidak dapat diproses.'
+  if (status >= 500) return 'Terjadi kesalahan di server. Coba lagi beberapa saat.'
+  return 'Permintaan tidak dapat diproses.'
 }
 
 function buildUrl(path, query) {

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { aturanApi, pengumumanApi, penilaianApi } from '@/services/endpoints'
-import { useQueryTab } from '@/composables/useQueryTab'
 import { useResource } from '@/composables/useResource'
 import { useUiStore } from '@/stores/ui'
 import { formatDate } from '@/utils/format'
@@ -11,9 +11,18 @@ import StateBlock from '@/components/app/StateBlock.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import AppIcon from '@/components/AppIcon.vue'
 
+const route = useRoute()
+const router = useRouter()
 const ui = useUiStore()
 
-const { tab } = useQueryTab(['pengumuman', 'aturan', 'penilaian'], 'pengumuman')
+const TABS = ['pengumuman', 'aturan', 'penilaian']
+const normalize = (value) => (TABS.includes(value) ? value : 'pengumuman')
+
+const tab = ref(normalize(route.query.tab))
+watch(() => route.query.tab, (value) => (tab.value = normalize(value)))
+watch(tab, (value) => {
+  if (normalize(route.query.tab) !== value) router.replace({ query: value === 'pengumuman' ? {} : { tab: value } })
+})
 
 const tabOptions = [
   { value: 'pengumuman', label: 'Pengumuman' },

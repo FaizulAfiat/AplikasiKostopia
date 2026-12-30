@@ -13,12 +13,10 @@ router = APIRouter()
 def daftar_barang(
     status_barang: Optional[Literal["Aktif", "Selesai"]] = Query(default=None, alias="status"),
     q: Optional[str] = None,
-    skip: int = Query(default=0, ge=0),
-    limit: Optional[int] = Query(default=None, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user=Depends(get_validasi_user),
 ):
-    return barang_service.list_barang(db, status_barang, q, skip, limit)
+    return barang_service.list_barang(db, status_barang, q)
 
 
 @router.post("", response_model=BarangHilangOut, status_code=status.HTTP_201_CREATED)

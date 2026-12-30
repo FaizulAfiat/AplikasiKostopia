@@ -1,18 +1,17 @@
 """Aturan / tata tertib kos."""
-from typing import List, Optional
+from typing import List
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.models.domain import PeranPengguna, Rules, User
 from app.schemas.aturan import AturanCreate, AturanUpdate
-from app.services.pagination import paginate_query
 
 
-def list_aturan(db: Session, user: User, skip: int = 0, limit: Optional[int] = None) -> List[Rules]:
+def list_aturan(db: Session, user: User) -> List[Rules]:
     q = db.query(Rules)
     if user.peran != PeranPengguna.pemilik:
         q = q.filter(Rules.status_aktif.is_(True))
-    return paginate_query(q.order_by(Rules.urutan, Rules.id), skip, limit).all()
+    return q.order_by(Rules.urutan, Rules.id).all()
 
 
 def _get(db: Session, aturan_id: int) -> Rules:

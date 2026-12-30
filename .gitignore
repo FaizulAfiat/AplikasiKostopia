@@ -35,11 +35,5 @@ coverage
 # Vitest
 __screenshots__/
 
-# Python
-.venv/
-.pytest_cache/
-htmlcov/
-*.db
-
 # Vite
 *.timestamp-*-*.mjs

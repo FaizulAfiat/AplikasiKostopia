@@ -6,11 +6,9 @@ from sqlalchemy.orm import Session
 from app.core.waktu import sekarang
 from app.models.domain import LostFound, User
 from app.schemas.barang_hilang import BarangHilangCreate
-from app.services.pagination import slice_items
 
 
-def list_barang(db: Session, status_barang: Optional[str] = None, q: Optional[str] = None,
-                skip: int = 0, limit: Optional[int] = None) -> List[LostFound]:
+def list_barang(db: Session, status_barang: Optional[str] = None, q: Optional[str] = None) -> List[LostFound]:
     query = db.query(LostFound)
     if status_barang:
         query = query.filter(LostFound.status_barang == status_barang)
@@ -22,13 +20,10 @@ def list_barang(db: Session, status_barang: Optional[str] = None, q: Optional[st
             LostFound.lokasi.ilike(pola),
         ))
     if status_barang == "Selesai":
-        return slice_items(
-            query.order_by(LostFound.selesai_at.desc(), LostFound.id.desc()).all(), skip, limit
-        )
+        return query.order_by(LostFound.selesai_at.desc(), LostFound.id.desc()).all()
     # Aktif (atau semua): yang aktif dulu, terbaru dulu
     hasil = query.order_by(LostFound.created_at.desc(), LostFound.id.desc()).all()
-    hasil = sorted(hasil, key=lambda b: b.status_barang != "Aktif")
-    return slice_items(hasil, skip, limit)
+    return sorted(hasil, key=lambda b: b.status_barang != "Aktif")
 
 
 def buat_laporan(db: Session, user: User, data: BarangHilangCreate) -> LostFound:

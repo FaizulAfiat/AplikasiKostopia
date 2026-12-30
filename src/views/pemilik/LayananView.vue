@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { aspirasiApi, izinApi } from '@/services/endpoints'
-import { useQueryTab } from '@/composables/useQueryTab'
 import { useUiStore } from '@/stores/ui'
 import { formatDate, formatRelative, statusTone } from '@/utils/format'
 import SegmentedTabs from '@/components/app/SegmentedTabs.vue'
@@ -10,9 +10,18 @@ import BottomSheet from '@/components/app/BottomSheet.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import LostFoundPanel from '@/components/lostfound/LostFoundPanel.vue'
 
+const route = useRoute()
+const router = useRouter()
 const ui = useUiStore()
 
-const { tab } = useQueryTab(['aspirasi', 'izin', 'barang'], 'aspirasi')
+const TABS = ['aspirasi', 'izin', 'barang']
+const normalizeTab = (value) => (TABS.includes(value) ? value : 'aspirasi')
+
+const tab = ref(normalizeTab(route.query.tab))
+watch(() => route.query.tab, (value) => (tab.value = normalizeTab(value)))
+watch(tab, (value) => {
+  if (normalizeTab(route.query.tab) !== value) router.replace({ query: { ...route.query, tab: value } })
+})
 
 // ---------- Aspirasi ----------
 const aspirasi = reactive({ items: [], loading: false, error: null })

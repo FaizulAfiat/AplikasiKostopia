@@ -8,13 +8,11 @@ Semua endpoint berawalan `/api/v1`. Semua body & respons JSON (kecuali unggah fi
 - **Auth:** header `Authorization: Bearer <access_token>`. Token didapat dari `POST /auth/login`.
 - **Peran:** `"Pemilik"` atau `"Penghuni"` (nilai enum `PeranPengguna`). Tidak ada peran lain.
 - **Error:** format FastAPI standar `{"detail": "pesan dalam Bahasa Indonesia"}`.
-  - 400 aturan bisnis dilanggar · 401 belum login/token salah · 403 peran tidak berhak · 404 tidak ada · 422 validasi · 429 terlalu banyak percobaan login.
+  - 400 aturan bisnis dilanggar · 401 belum login/token salah · 403 peran tidak berhak · 404 tidak ada · 422 validasi.
   - Untuk 422 dari Pydantic, `detail` berupa list; frontend menampilkan `detail[0].msg`.
   - Pesan validasi yang dibuat sendiri memakai `HTTPException(422, "…")` (string).
 - **Waktu:** `datetime` dikirim ISO 8601 UTC dengan akhiran `Z` (mis. `2026-11-08T06:42:00Z`). `date` sebagai `YYYY-MM-DD`.
 - **Uang:** angka bulat rupiah (`int`), bukan string/desimal. Contoh `1000000`.
-- **Paginasi opsional:** endpoint daftar (`/tagihan`, `/penghuni`, `/pengumuman`, `/aspirasi`, `/izin`, `/aturan`, `/penilaian`, `/barang-hilang`, `/kendaraan`, `/kamar`, `/keuangan/transaksi`, `/keuangan/pengeluaran`) menerima query `skip` (≥ 0) dan `limit` (1–200). Tanpa parameter → semua data (kompatibel dengan klien lama).
-- **Rate limit login:** maksimal 5 percobaan gagal per (klien, email) dalam 60 detik; percobaan berikutnya mengembalikan `429`.
 - **Ringkasan orang** (`PersonRef`) yang disisipkan di banyak respons:
   ```json
   { "id": 3, "nama_lengkap": "Fajar Nugraha", "peran": "Penghuni", "kamar": "B02" }
@@ -44,12 +42,9 @@ Semua endpoint berawalan `/api/v1`. Semua body & respons JSON (kecuali unggah fi
 
 ### `POST /auth/register` (publik)
 Body: `{ nama_lengkap, email, nomor_telepon, password (min 8), peran? }`
-- `peran` default `"Penghuni"`. `"Pemilik"` hanya boleh jika belum ada akun Pemilik (sistem satu properti) → selain itu 400 `"Akun Pemilik sudah ada. Sistem hanya mendukung satu pemilik kos."`.
+- `peran` default `"Penghuni"`. `"Pemilik"` hanya boleh jika belum ada akun Pemilik (sistem satu properti) → selain itu 400.
 - Email duplikat → 400 `"Email sudah terdaftar, silakan gunakan email lain"`.
 - Respons 201: `UserOut`.
-
-### `GET /auth/status-registrasi` (publik)
-→ 200 `{ "pemilik_terdaftar": true | false }` (dipakai UI registrasi untuk mengunci pilihan Pemilik).
 
 ### `POST /auth/login` (publik)
 Body `{ email, password }` → 200:
@@ -86,9 +81,8 @@ Body `{ sandi_lama, sandi_baru (min 8) }` → 200 `{ "message": "Kata sandi berh
 
 ### `POST /files` (login) — `multipart/form-data`, field `file`
 - Hanya `image/jpeg`, `image/png`, `image/webp`, `application/pdf`; maks 5 MB → selain itu 422.
-- Disimpan di folder `uploads/` backend, diakses di **`/uploads/<nama>`** (di luar `/api/v1`) dan **wajib terautentikasi**: header `Authorization: Bearer <token>` atau query `?token=<access_token>` (untuk `<img>`/tautan). Tanpa token → 401.
+- Disimpan di folder `uploads/` backend, disajikan statis di **`/uploads/<nama>`** (di luar `/api/v1`).
 - Respons 201: `{ "url": "/uploads/3f2a….jpg" }` (path relatif; frontend menggabungkan dengan origin server).
-- Field `bukti_bayar_url` pada tagihan wajib berupa path `/uploads/...` yang valid (selain itu 422).
 
 ---
 

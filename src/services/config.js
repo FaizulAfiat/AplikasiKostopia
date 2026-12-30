@@ -1,7 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 
 const STORAGE_KEY = 'kostopia.serverUrl'
-export const TOKEN_KEY = 'kostopia.token'
 
 /**
  * Alamat server backend (tanpa /api/v1).
@@ -16,18 +15,14 @@ export function defaultServerUrl() {
 
 export function getServerUrl() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      return raw.replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '')
-    }
-    return defaultServerUrl()
+    return localStorage.getItem(STORAGE_KEY) || defaultServerUrl()
   } catch {
     return defaultServerUrl()
   }
 }
 
 export function setServerUrl(url) {
-  const clean = (url || '').trim().replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '')
+  const clean = url.trim().replace(/\/+$/, '')
   try {
     if (clean) localStorage.setItem(STORAGE_KEY, clean)
     else localStorage.removeItem(STORAGE_KEY)
@@ -36,23 +31,11 @@ export function setServerUrl(url) {
   }
 }
 
-export const apiBaseUrl = () => {
-  const base = getServerUrl().replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '')
-  return `${base}/api/v1`
-}
+export const apiBaseUrl = () => `${getServerUrl()}/api/v1`
 
 /** Ubah path file dari backend (mis. "/uploads/x.jpg") jadi URL lengkap. */
 export function fileUrl(path) {
   if (!path) return null
   if (/^(https?:|data:|blob:)/.test(path)) return path
-  let url = `${getServerUrl()}${path.startsWith('/') ? '' : '/'}${path}`
-  if (path.startsWith('/uploads/')) {
-    try {
-      const token = localStorage.getItem(TOKEN_KEY)
-      if (token) url += `?token=${encodeURIComponent(token)}`
-    } catch {
-      // penyimpanan tidak tersedia
-    }
-  }
-  return url
+  return `${getServerUrl()}${path.startsWith('/') ? '' : '/'}${path}`
 }

@@ -16,12 +16,10 @@ POLA_PERIODE = r"^\d{4}-(0[1-9]|1[0-2])$"
 def daftar_tagihan(
     status_tagihan: Optional[StatusTagihan] = Query(default=None, alias="status"),
     periode: Optional[str] = Query(default=None, pattern=POLA_PERIODE),
-    skip: int = Query(default=0, ge=0),
-    limit: Optional[int] = Query(default=None, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user=Depends(get_validasi_user),
 ):
-    return tagihan_service.list_tagihan(db, current_user, status_tagihan, periode, skip, limit)
+    return tagihan_service.list_tagihan(db, current_user, status_tagihan, periode)
 
 
 @router.get("/ringkasan-status", response_model=Dict[str, int])

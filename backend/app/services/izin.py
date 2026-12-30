@@ -4,7 +4,6 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.models.domain import PeranPengguna, Permission, User
 from app.schemas.izin import IzinCreate, IzinUpdate
-from app.services.pagination import paginate_query
 
 
 def hitung_durasi(jenis_izin: str, mulai, selesai) -> str:
@@ -15,16 +14,13 @@ def hitung_durasi(jenis_izin: str, mulai, selesai) -> str:
     return f"{hari} hari"
 
 
-def list_izin(db: Session, user: User, status_izin: Optional[str] = None,
-              skip: int = 0, limit: Optional[int] = None) -> List[Permission]:
+def list_izin(db: Session, user: User, status_izin: Optional[str] = None) -> List[Permission]:
     q = db.query(Permission)
     if user.peran != PeranPengguna.pemilik:
         q = q.filter(Permission.user_id == user.id)
     if status_izin:
         q = q.filter(Permission.status_izin == status_izin)
-    return paginate_query(
-        q.order_by(Permission.created_at.desc(), Permission.id.desc()), skip, limit
-    ).all()
+    return q.order_by(Permission.created_at.desc(), Permission.id.desc()).all()
 
 
 def buat_izin(db: Session, user: User, data: IzinCreate) -> Permission:

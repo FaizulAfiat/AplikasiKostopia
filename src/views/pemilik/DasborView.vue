@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { dasborApi, penghuniApi } from '@/services/endpoints'
 import { useResource } from '@/composables/useResource'
-import { buildBars, buildOwnerActions, occupancyPercent, pendingCount } from '@/utils/dasbor'
 import {
   firstName,
   formatDecimal,
@@ -27,7 +26,11 @@ const greeting = computed(() => `${timeGreeting()}, ${firstName(auth.user?.nama_
 const userInitial = computed(() => (auth.user?.nama_lengkap?.trim()?.[0] || 'P').toUpperCase())
 const today = formatLongDate(new Date())
 
-const pending = computed(() => pendingCount(data.value))
+const pending = computed(() => {
+  const p = data.value?.perlu_tindakan
+  if (!p) return 0
+  return p.bukti_menunggu + p.izin_pending + p.aspirasi_baru + p.sewa_berakhir_7_hari
+})
 
 const actionSectionRef = ref(null)
 const highlightActions = ref(false)
@@ -51,11 +54,32 @@ onBeforeUnmount(() => {
   clearTimeout(highlightTimer)
 })
 
-const occupancy = computed(() => occupancyPercent(data.value))
+const occupancy = computed(() => {
+  const d = data.value
+  if (!d?.total_kamar) return 0
+  return Math.round((d.kamar_terisi / d.total_kamar) * 100)
+})
 
-const actions = computed(() => buildOwnerActions(data.value))
+const actions = computed(() => {
+  const p = data.value?.perlu_tindakan
+  if (!p) return []
+  return [
+    { label: 'Bukti bayar menunggu verifikasi', count: p.bukti_menunggu, to: { name: 'pemilik-keuangan' } },
+    { label: 'Permohonan izin pending', count: p.izin_pending, to: { name: 'pemilik-layanan', query: { tab: 'izin' } } },
+    { label: 'Aspirasi baru', count: p.aspirasi_baru, to: { name: 'pemilik-layanan', query: { tab: 'aspirasi' } } },
+    { label: 'Sewa berakhir dalam 7 hari', count: p.sewa_berakhir_7_hari, to: { name: 'pemilik-penghuni' } },
+  ]
+})
 
-const bars = computed(() => buildBars(data.value?.pemasukan_6_bulan ?? []))
+const bars = computed(() => {
+  const rows = data.value?.pemasukan_6_bulan ?? []
+  const max = Math.max(1, ...rows.map((r) => r.total))
+  return rows.map((r, i) => ({
+    ...r,
+    height: Math.max(4, Math.round((r.total / max) * 100)),
+    last: i === rows.length - 1,
+  }))
+})
 
 const TILE_CLASS = {
   Lunas: 'tile--paid',

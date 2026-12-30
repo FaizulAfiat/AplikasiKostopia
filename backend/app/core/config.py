@@ -1,5 +1,4 @@
 from pathlib import Path
-from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Folder root backend (satu tingkat di atas folder app/)
@@ -16,32 +15,18 @@ class Settings(BaseSettings):
     # Alamat koneksi ke database PostgreSQL
     DATABASE_URL: str = "postgresql://postgres:dwp@localhost:5432/kostopia"
 
-    # Pengaturan token login (JWT): kunci rahasia wajib dari .env (min. 32 karakter),
-    # algoritma, dan masa berlaku (menit)
-    SECRET_KEY: str
+    # Pengaturan token login (JWT): kunci rahasia, algoritma, dan masa berlaku (menit)
+    SECRET_KEY: str = "rahasia_kostopia_dev_GANTI_di_file_env_0123456789"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
-    # Daftar origin yang diizinkan CORS, dipisah koma. Hindari "*" di produksi.
-    CORS_ORIGINS: str = "http://localhost:5173,http://localhost,capacitor://localhost"
+    # Daftar origin yang diizinkan CORS, dipisah koma. "*" = semua origin.
+    # Aplikasi memakai Bearer token (bukan cookie), jadi "*" aman dipakai saat development.
+    CORS_ORIGINS: str = "*"
 
     # Folder penyimpanan file unggahan & batas ukurannya (MB)
     UPLOAD_DIR: str = str(BASE_DIR / "uploads")
     MAX_UPLOAD_MB: int = 5
-
-    @field_validator("SECRET_KEY")
-    @classmethod
-    def validasi_secret_key(cls, value: str) -> str:
-        if len(value.strip()) < 32 or value.strip().startswith("GANTI_"):
-            raise ValueError("SECRET_KEY minimal 32 karakter dan wajib diganti dari contoh .env")
-        return value
-
-    @field_validator("ACCESS_TOKEN_EXPIRE_MINUTES")
-    @classmethod
-    def validasi_masa_berlaku(cls, value: int) -> int:
-        if value <= 0:
-            raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES harus lebih dari 0")
-        return value
 
     @property
     def cors_origins_list(self) -> list[str]:

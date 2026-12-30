@@ -1,24 +1,21 @@
 """Kendaraan & parkir penghuni."""
-from typing import List, Optional
+from typing import List
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from app.models.domain import PeranPengguna, User, Vehicle
 from app.schemas.kendaraan import KendaraanCreate, KendaraanUpdate
 from app.services.profil_kos import get_profil_atau_default
-from app.services.pagination import paginate_query
 
 
 def _normalisasi_plat(plat: str) -> str:
     return " ".join(plat.upper().split())
 
 
-def list_kendaraan(db: Session, user: User, skip: int = 0, limit: Optional[int] = None) -> List[Vehicle]:
+def list_kendaraan(db: Session, user: User) -> List[Vehicle]:
     q = db.query(Vehicle)
     if user.peran != PeranPengguna.pemilik:
         q = q.filter(Vehicle.user_id == user.id)
-    return paginate_query(
-        q.order_by(Vehicle.jenis_kendaraan.desc(), Vehicle.slot_parkir, Vehicle.id), skip, limit
-    ).all()
+    return q.order_by(Vehicle.jenis_kendaraan.desc(), Vehicle.slot_parkir, Vehicle.id).all()
 
 
 def ringkasan(db: Session) -> dict:

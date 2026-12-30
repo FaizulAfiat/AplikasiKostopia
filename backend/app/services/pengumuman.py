@@ -1,5 +1,5 @@
 """Pengumuman pemilik kos + penanda sudah dibaca."""
-from typing import List, Optional
+from typing import List
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -8,7 +8,6 @@ from app.models.domain import (
 )
 from app.schemas.common import PersonRef
 from app.schemas.pengumuman import PengumumanCreate, PengumumanOut, PengumumanUpdate
-from app.services.pagination import paginate_query
 
 
 def _total_penghuni(db: Session) -> int:
@@ -31,11 +30,10 @@ def to_out(a: Announcement, user: User, total_penghuni: int) -> PengumumanOut:
     )
 
 
-def list_pengumuman(db: Session, user: User, skip: int = 0, limit: Optional[int] = None) -> List[PengumumanOut]:
-    q = paginate_query(db.query(Announcement).order_by(
+def list_pengumuman(db: Session, user: User) -> List[PengumumanOut]:
+    data = db.query(Announcement).order_by(
         Announcement.disematkan.desc(), Announcement.created_at.desc(), Announcement.id.desc()
-    ), skip, limit)
-    data = q.all()
+    ).all()
     total = _total_penghuni(db)
     return [to_out(a, user, total) for a in data]
 

@@ -1,5 +1,5 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, Response, status
+from typing import List
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.schemas.kamar import RoomCreate, RoomUpdate, RoomResponse
@@ -19,12 +19,10 @@ def tambah_kamar(
 
 @router.get("", response_model=List[RoomResponse])
 def ambil_semua_kamar(
-    skip: int = Query(default=0, ge=0),
-    limit: Optional[int] = Query(default=None, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user = Depends(get_validasi_user)
 ):
-    return kamar_service.get_all_kamar(db, skip, limit)
+    return kamar_service.get_all_kamar(db)
 
 @router.put("/{kamar_id}", response_model=RoomResponse)
 def ubah_data_kamar(
