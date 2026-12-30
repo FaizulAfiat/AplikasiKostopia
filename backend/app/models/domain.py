@@ -290,8 +290,6 @@ class ProfilKos(Base):
     bank_atas_nama = Column(String, nullable=True)
     tanggal_jatuh_tempo = Column(Integer, default=10)
     masa_tenggang_hari = Column(Integer, default=5)
-    tarif_parkir_motor = Column(Integer, default=0)
-    tarif_parkir_mobil = Column(Integer, default=75000)
     kapasitas_parkir_motor = Column(Integer, default=20)
     kapasitas_parkir_mobil = Column(Integer, default=4)
     updated_at = Column(DateTime, default=sekarang, onupdate=sekarang)

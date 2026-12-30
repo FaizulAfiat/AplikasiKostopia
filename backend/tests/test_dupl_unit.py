@@ -44,8 +44,7 @@ def _siapkan(db, status_tagihan=TAGIHAN_MENUNGGU, status_sewa=SEWA_TENGGANG,
 
 
 def _profil(**kw):
-    base = dict(tarif_parkir_motor=50000, tarif_parkir_mobil=75000,
-                tanggal_jatuh_tempo=10, masa_tenggang_hari=5)
+    base = dict(tanggal_jatuh_tempo=10, masa_tenggang_hari=5)
     base.update(kw)
     return SimpleNamespace(**base)
 
@@ -134,17 +133,17 @@ def test_cls_hitung_komponen_tanpa_kendaraan():
     assert komponen == [{"nama": "Sewa kamar B02", "jumlah": 950000}]
 
 
-def test_cls_hitung_komponen_motor_pertama_gratis():
-    komponen = svc.hitung_komponen(_lease_palsu([_kendaraan(1, "Motor")]), _profil())
-    assert komponen[1] == {"nama": "Parkir motor", "jumlah": 0}
+def test_cls_hitung_komponen_mengabaikan_motor():
+    komponen = svc.hitung_komponen(
+        _lease_palsu([_kendaraan(1, "Motor"), _kendaraan(2, "Motor")]), _profil())
+    assert komponen == [{"nama": "Sewa kamar B02", "jumlah": 950000}]
 
 
-def test_cls_hitung_komponen_dua_motor_satu_mobil():
+def test_cls_hitung_komponen_mengabaikan_mobil():
     kend = [_kendaraan(1, "Motor"), _kendaraan(2, "Motor"), _kendaraan(3, "Mobil")]
     komponen = svc.hitung_komponen(_lease_palsu(kend), _profil())
-    assert komponen[1] == {"nama": "Parkir motor (2)", "jumlah": 50000}
-    assert komponen[2] == {"nama": "Parkir mobil", "jumlah": 75000}
-    assert sum(k["jumlah"] for k in komponen) == 1075000
+    assert komponen == [{"nama": "Sewa kamar B02", "jumlah": 950000}]
+    assert sum(k["jumlah"] for k in komponen) == 950000
 
 
 # --- services.tagihan.buat_tagihan ---

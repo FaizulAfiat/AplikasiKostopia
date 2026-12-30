@@ -90,8 +90,8 @@ Body `{ sandi_lama, sandi_baru (min 8) }` → 200 `{ "message": "Kata sandi berh
 
 `GET /profil` (login) · `POST /profil` & `PUT /profil` (Pemilik).
 Field tambahan: `bank_nama`, `bank_nomor_rekening`, `bank_atas_nama`, `tanggal_jatuh_tempo` (int, default 10),
-`masa_tenggang_hari` (int, default 5), `tarif_parkir_motor` (int, default 0 = gratis 1 motor pertama),
-`tarif_parkir_mobil` (int, default 75000), `kapasitas_parkir_motor` (default 20), `kapasitas_parkir_mobil` (default 4).
+`masa_tenggang_hari` (int, default 5),
+`kapasitas_parkir_motor` (default 20), `kapasitas_parkir_mobil` (default 4).
 
 ---
 
@@ -145,8 +145,8 @@ Body `{ status_sewa }`. `Sudah Keluar` → kamar kembali `Tersedia`.
 ## 7. Tagihan & pembayaran — `/tagihan`
 
 **Pembuatan otomatis:** setiap kali endpoint tagihan/dasbor dipanggil, backend memastikan setiap sewa `Aktif`/`Masa Tenggang`
-punya tagihan untuk periode bulan berjalan (idempoten, unik per `lease_id + periode`). Komponen:
-`Sewa kamar <nomor>` = harga kamar; parkir: motor pertama gratis (`tarif_parkir_motor` untuk motor berikutnya), tiap mobil `tarif_parkir_mobil`.
+punya tagihan untuk periode bulan berjalan (idempoten, unik per `lease_id + periode`). Komponen hanya
+`Sewa kamar <nomor>` = harga kamar; pendataan kendaraan tidak dikenakan tarif parkir.
 `jatuh_tempo` = tanggal `tanggal_jatuh_tempo` di bulan itu; `batas_tenggang` = jatuh_tempo + `masa_tenggang_hari`.
 (Jika sewa baru dimulai setelah tanggal itu di bulan yang sama, tagihan pertama jatuh tempo pada `tanggal_mulai`.)
 Jika lewat jatuh tempo dan belum lunas, sewa otomatis menjadi `Masa Tenggang`.
@@ -166,8 +166,8 @@ tagihan `Menunggu Verifikasi` tidak dihitung menunggak karena penghuni sudah men
 ```json
 {
   "id": 21, "periode": "2026-11", "periode_label": "November 2026",
-  "jumlah_tagihan": 1000000,
-  "komponen": [ { "nama": "Sewa kamar B02", "jumlah": 950000 }, { "nama": "Parkir motor", "jumlah": 0 } ],
+  "jumlah_tagihan": 950000,
+  "komponen": [ { "nama": "Sewa kamar B02", "jumlah": 950000 } ],
   "jatuh_tempo": "2026-11-10", "batas_tenggang": "2026-11-15",
   "status_tagihan": "Belum Bayar", "bukti_bayar_url": null, "alasan_tolak": null,
   "tanggal_unggah": null, "diverifikasi_at": null,

@@ -18,7 +18,7 @@ const GROUPS = [
       { label: 'Aturan Kos', desc: 'Tata tertib & sanksi', icon: 'book', to: { name: 'pemilik-aturan' } },
       { label: 'Penilaian', desc: 'Rating & ulasan penghuni', icon: 'star', to: { name: 'pemilik-penilaian' } },
       { label: 'Kamar & Tarif', desc: 'Daftar kamar dan harga sewa', icon: 'door', to: { name: 'pemilik-kamar' } },
-      { label: 'Profil Kos', desc: 'Alamat, rekening, jatuh tempo, parkir', icon: 'home', to: { name: 'pemilik-profil-kos' } },
+      { label: 'Profil Kos', desc: 'Alamat, rekening, jatuh tempo, kapasitas parkir', icon: 'home', to: { name: 'pemilik-profil-kos' } },
     ],
   },
   {

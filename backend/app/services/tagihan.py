@@ -19,20 +19,9 @@ STATUS_TERTUNGGAK = (TAGIHAN_BELUM, TAGIHAN_DITOLAK)
 
 
 def hitung_komponen(lease: Lease, profil: ProfilKos) -> list[dict]:
-    """Komponen tagihan: sewa kamar + parkir (motor pertama gratis, tiap mobil berbayar)."""
+    """Komponen tagihan: hanya sewa kamar (pendataan kendaraan tidak dikenakan tarif)."""
     kamar = lease.kamar
-    komponen = [{"nama": f"Sewa kamar {kamar.nomor_kamar}", "jumlah": int(kamar.harga_dasar or 0)}]
-    kendaraan = sorted(lease.penyewa.kendaraan if lease.penyewa else [], key=lambda v: v.id)
-    motor = [v for v in kendaraan if v.jenis_kendaraan == "Motor"]
-    mobil = [v for v in kendaraan if v.jenis_kendaraan == "Mobil"]
-    if motor:
-        tambahan = (len(motor) - 1) * int(profil.tarif_parkir_motor or 0)
-        nama = "Parkir motor" if len(motor) == 1 else f"Parkir motor ({len(motor)})"
-        komponen.append({"nama": nama, "jumlah": tambahan})
-    if mobil:
-        nama = "Parkir mobil" if len(mobil) == 1 else f"Parkir mobil ({len(mobil)})"
-        komponen.append({"nama": nama, "jumlah": len(mobil) * int(profil.tarif_parkir_mobil or 0)})
-    return komponen
+    return [{"nama": f"Sewa kamar {kamar.nomor_kamar}", "jumlah": int(kamar.harga_dasar or 0)}]
 
 
 def buat_tagihan(db: Session, lease: Lease, periode: str, profil: ProfilKos) -> Transaction:

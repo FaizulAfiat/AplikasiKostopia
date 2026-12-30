@@ -62,7 +62,7 @@ def test_sewa_dan_tagihan_otomatis(client, sewa):
     assert t["kamar"] == "A01" and t["penghuni"]["nama_lengkap"] == "Fajar Nugraha"
 
 
-def test_parkir_masuk_komponen(client, kos):
+def test_pendataan_kendaraan_tanpa_tarif_parkir(client, kos):
     h = kos["fajar_h"]
     for plat, jenis in (("D 1 AA", "Motor"), ("D 2 BB", "Motor"), ("D 3 CC", "Mobil")):
         r = client.post("/api/v1/kendaraan", headers=h, json={"nomor_polisi": plat, "jenis_kendaraan": jenis, "merk_warna": "X"})
@@ -71,8 +71,9 @@ def test_parkir_masuk_komponen(client, kos):
     client.post(f"/api/v1/penghuni/{kos['fajar']['id']}/sewa", headers=kos["pemilik"], json={
         "room_id": kos["kamar"][0]["id"], "tanggal_mulai": date.today().isoformat(), "lama_bulan": 3})
     t = client.get("/api/v1/tagihan", headers=h).json()[0]
-    # motor pertama gratis, motor kedua tarif_parkir_motor (0 default), mobil 75.000
-    assert t["jumlah_tagihan"] == 950000 + 0 + 75000
+    # Kendaraan hanya didata, tidak menambah komponen/tarif parkir pada tagihan
+    assert t["jumlah_tagihan"] == 950000
+    assert t["komponen"] == [{"nama": "Sewa kamar A01", "jumlah": 950000}]
     r = client.patch(f"/api/v1/kendaraan/{client.get('/api/v1/kendaraan', headers=h).json()[0]['id']}",
                      headers=kos["pemilik"], json={"slot_parkir": "M-01"})
     assert r.status_code == 200 and r.json()["slot_parkir"] == "M-01"

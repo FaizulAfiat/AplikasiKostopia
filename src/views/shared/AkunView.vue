@@ -119,7 +119,7 @@ async function saveVehicle() {
 async function removeVehicle(vehicle) {
   const ok = await ui.confirm(
     `Hapus ${vehicle.nomor_polisi}?`,
-    'Kendaraan ini tidak lagi terdaftar di parkir kos.',
+    'Kendaraan ini akan dihapus dari data kendaraan.',
     { confirmLabel: 'Hapus', tone: 'danger' },
   )
   if (!ok) return
@@ -278,7 +278,7 @@ async function confirmLogout() {
             <AppIcon name="plus" :size="14" /> Tambah
           </button>
         </div>
-        <p class="panel-desc">Daftarkan kendaraan agar mendapat slot parkir. Motor pertama gratis.</p>
+        <p class="panel-desc">Daftarkan kendaraan Anda untuk pendataan oleh pemilik kos.</p>
 
         <StateBlock
           :loading="vehicles.loading.value"
@@ -333,7 +333,7 @@ async function confirmLogout() {
     </div>
 
     <!-- Sheet: tambah kendaraan -->
-    <BottomSheet v-model:open="vehicleSheet" title="Tambah kendaraan" description="Data dipakai pemilik untuk mengatur parkir.">
+    <BottomSheet v-model:open="vehicleSheet" title="Tambah kendaraan" description="Data kendaraan untuk pendataan pemilik kos.">
       <form class="form-stack" novalidate @submit.prevent="saveVehicle">
         <fieldset class="akun__fieldset">
           <legend class="field-label">Jenis kendaraan</legend>
