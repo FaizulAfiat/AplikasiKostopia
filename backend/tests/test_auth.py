@@ -22,15 +22,21 @@ def test_login_salah(client):
     assert r.json()["detail"] == "Email atau kata sandi salah"
 
 
-def test_register_email_duplikat_dan_pemilik_kedua(client):
-    daftar(client, "Budi", "budi@kostopia.id", "Pemilik")
+def test_register_email_duplikat(client):
+    daftar(client, "Budi", "budi@kostopia.id")
     r = client.post("/api/v1/auth/register", json={
         "nama_lengkap": "Budi", "email": "budi@kostopia.id", "password": "rahasia123"})
     assert r.status_code == 400
     assert r.json()["detail"] == "Email sudah terdaftar, silakan gunakan email lain"
+
+
+def test_register_pemilik_ditolak(client):
     r = client.post("/api/v1/auth/register", json={
-        "nama_lengkap": "Pemilik 2", "email": "lain@kostopia.id", "password": "rahasia123", "peran": "Pemilik"})
-    assert r.status_code == 400
+        "nama_lengkap": "Pemilik Baru", "email": "pemilik@kostopia.id",
+        "password": "rahasia123", "peran": "Pemilik",
+    })
+    assert r.status_code == 403
+    assert r.json()["detail"] == "Pendaftaran akun Pemilik tidak tersedia secara publik."
 
 
 def test_register_password_pendek(client):

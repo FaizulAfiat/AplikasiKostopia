@@ -14,7 +14,8 @@ async function testConnection() {
   testing.value = true
   result.value = null
   try {
-    const response = await fetch(`${url.value.trim().replace(/\/+$/, '')}/api/v1/health`)
+    const cleanUrl = url.value.trim().replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '')
+    const response = await fetch(`${cleanUrl}/api/v1/health`)
     result.value = response.ok
       ? { ok: true, text: 'Terhubung ke server Kostopia.' }
       : { ok: false, text: `Server menjawab dengan status ${response.status}.` }

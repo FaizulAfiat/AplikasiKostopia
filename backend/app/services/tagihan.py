@@ -106,7 +106,7 @@ def tagihan_periode_sewa(db: Session, lease_id: int, periode: Optional[str] = No
 
 
 def list_tagihan(db: Session, user: User, status_tagihan: Optional[str] = None,
-                 periode: Optional[str] = None) -> List[Transaction]:
+                 periode: Optional[str] = None, skip: int = 0, limit: Optional[int] = None) -> List[Transaction]:
     pastikan_tagihan_bulan_ini(db)
     q = db.query(Transaction).join(Lease, Transaction.lease_id == Lease.id)
     if user.peran != PeranPengguna.pemilik:
@@ -115,7 +115,12 @@ def list_tagihan(db: Session, user: User, status_tagihan: Optional[str] = None,
         q = q.filter(Transaction.status_tagihan == status_tagihan)
     if periode:
         q = q.filter(Transaction.periode == periode)
-    return q.order_by(Transaction.periode.desc(), Transaction.id.desc()).all()
+    q = q.order_by(Transaction.periode.desc(), Transaction.id.desc())
+    if skip:
+        q = q.offset(skip)
+    if limit is not None:
+        q = q.limit(limit)
+    return q.all()
 
 
 def get_tagihan(db: Session, tagihan_id: int, user: User) -> Transaction:
@@ -133,9 +138,12 @@ def unggah_bukti(db: Session, tagihan_id: int, user: User, bukti_url: str) -> Tr
     tagihan = get_tagihan(db, tagihan_id, user)
     if tagihan.status_tagihan not in (TAGIHAN_BELUM, TAGIHAN_DITOLAK):
         raise HTTPException(status_code=400, detail=f"Tagihan berstatus {tagihan.status_tagihan}, bukti tidak dapat diunggah")
-    if not bukti_url or not bukti_url.strip():
+    bukti_url = (bukti_url or "").strip()
+    if not bukti_url:
         raise HTTPException(status_code=422, detail="Bukti pembayaran wajib diunggah")
-    tagihan.bukti_bayar_url = bukti_url.strip()
+    if not bukti_url.startswith("/uploads/") or ".." in bukti_url or "\\" in bukti_url:
+        raise HTTPException(status_code=422, detail="Bukti pembayaran harus berupa file unggahan yang valid")
+    tagihan.bukti_bayar_url = bukti_url
     tagihan.tanggal_unggah = sekarang()
     tagihan.status_tagihan = TAGIHAN_MENUNGGU
     tagihan.alasan_tolak = None

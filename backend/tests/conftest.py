@@ -5,6 +5,8 @@ import tempfile
 # Harus di-set sebelum app diimpor agar engine bawaan tidak menunjuk PostgreSQL
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ.setdefault("UPLOAD_DIR", tempfile.mkdtemp(prefix="kostopia-uploads-"))
+os.environ.setdefault("SECRET_KEY", "kunci-rahasia-untuk-pengujian-yang-panjang-123456")
+os.environ.setdefault("CORS_ORIGINS", "*")
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +16,9 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import app
-from app.models import domain  # noqa: F401
+from app.models.domain import PeranPengguna, User  # noqa: F401
+from app.services.user_services import hash_password
+from app.core.rate_limit import login_limiter
 
 engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -35,6 +39,7 @@ app.dependency_overrides[get_db] = override_get_db
 def bersihkan_db():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    login_limiter.reset_all()
     yield
 
 
@@ -68,8 +73,15 @@ def login(client, email, password="rahasia123"):
 
 
 @pytest.fixture
-def pemilik(client):
-    daftar(client, "Budi Utomo", "budi@kostopia.id", "Pemilik", "pemilik2026")
+def pemilik(db, client):
+    owner = User(
+        nama_lengkap="Budi Utomo",
+        email="budi@kostopia.id",
+        password_hash=hash_password("pemilik2026"),
+        peran=PeranPengguna.pemilik,
+    )
+    db.add(owner)
+    db.commit()
     return login(client, "budi@kostopia.id", "pemilik2026")
 
 

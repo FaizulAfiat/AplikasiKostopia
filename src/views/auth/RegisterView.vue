@@ -24,13 +24,7 @@ const form = reactive({
   password: '',
   confirm: '',
   agree: false,
-  peran: 'Penghuni',
 })
-
-const ROLE_OPTIONS = [
-  { value: 'Penghuni', label: 'Saya penghuni kos' },
-  { value: 'Pemilik', label: 'Saya pemilik kos' },
-]
 const errors = reactive({ name: '', email: '', phone: '', password: '', confirm: '', agree: '' })
 const submitting = ref(false)
 
@@ -62,7 +56,6 @@ async function onSubmit() {
       email: form.email.trim().toLowerCase(),
       nomor_telepon: `0${normalizePhone(form.phone)}`,
       password: form.password,
-      peran: form.peran,
     })
     ui.showToast('Akun berhasil didaftarkan! Silakan masuk.', 'success')
     router.push({ name: 'login' })
@@ -85,25 +78,10 @@ async function onSubmit() {
 
       <div class="register__intro">
         <h1 class="title-editorial register__title">Buat Akun Kostopia</h1>
-        <p class="subtitle">Daftarkan data diri Anda untuk terhubung ke sistem kos.</p>
+        <p class="subtitle">Daftarkan data diri Anda sebagai penghuni kos.</p>
       </div>
 
       <form class="form register__form" novalidate @submit.prevent="onSubmit">
-        <div class="register__roles" role="radiogroup" aria-label="Daftar sebagai">
-          <button
-            v-for="option in ROLE_OPTIONS"
-            :key="option.value"
-            type="button"
-            role="radio"
-            class="register__role"
-            :class="{ 'is-active': form.peran === option.value }"
-            :aria-checked="form.peran === option.value"
-            @click="form.peran = option.value"
-          >
-            {{ option.label }}
-          </button>
-        </div>
-
         <AppInput
           v-model="form.name"
           label="Nama Lengkap Sesuai KTP"
@@ -191,31 +169,6 @@ async function onSubmit() {
 
 .register__form {
   gap: 14px;
-}
-
-.register__roles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  background: var(--mist);
-  border-radius: var(--radius-field);
-}
-
-.register__role {
-  padding: 10px 8px;
-  border: 0;
-  border-radius: 11px;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--slate);
-}
-
-.register__role.is-active {
-  background: #fff;
-  color: var(--crimson);
-  box-shadow: var(--shadow-subtle);
 }
 
 .register__agree {

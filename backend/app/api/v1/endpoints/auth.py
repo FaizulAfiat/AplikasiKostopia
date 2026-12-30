@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.rate_limit import login_limiter
 from app.schemas.common import MessageOut
 from app.schemas.user import (
     GantiSandiIn, LoginOut, LupaSandiIn, UserLogin, UserOut, UserRegister, UserUpdateMe,
@@ -20,13 +21,19 @@ def register(user: UserRegister, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=LoginOut)
-def login_universal(user_credentials: UserLogin, db: Session = Depends(get_db)):
+def login_universal(user_credentials: UserLogin, request: Request, db: Session = Depends(get_db)):
+    client_host = request.client.host if request.client else "unknown"
+    limiter_key = f"{client_host}:{user_credentials.email.lower()}"
+    login_limiter.check(limiter_key)
+
     user = user_services.authenticate_user(db, user_credentials.email, user_credentials.password)
     if not user:
+        login_limiter.hit(limiter_key)
         raise HTTPException(
             status_code=401,
             detail="Email atau kata sandi salah"
         )
+    login_limiter.reset(limiter_key)
 
     access_token = create_access_token(
         data={"sub": user.email, "role": user.peran.value}
