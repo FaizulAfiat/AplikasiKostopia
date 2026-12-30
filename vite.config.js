@@ -16,5 +16,26 @@ export default defineConfig({
   server: {
     // Bisa diakses dari HP di jaringan Wi-Fi yang sama
     host: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
+      '/uploads': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    include: ['src/**/*.test.js'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html'],
+      include: ['src/utils/**/*.js', 'src/services/**/*.js', 'src/composables/**/*.js', 'src/stores/**/*.js'],
+      exclude: ['src/utils/image.js'],
+    },
   },
 })
