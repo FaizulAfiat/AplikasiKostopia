@@ -16,13 +16,12 @@ def get_profil_kos(db: Session) -> ProfilKos:
 
 
 def get_profil_atau_default(db: Session) -> ProfilKos:
-    """Profil kos untuk perhitungan (tagihan/parkir); objek default jika belum diatur."""
+    """Profil kos untuk perhitungan tagihan; objek default jika belum diatur."""
     profil = db.query(ProfilKos).order_by(ProfilKos.id).first()
     if profil:
         return profil
     return ProfilKos(
         nama_kos="Kostopia", alamat_lengkap="", tanggal_jatuh_tempo=10, masa_tenggang_hari=5,
-        tarif_parkir_motor=0, tarif_parkir_mobil=75000,
         kapasitas_parkir_motor=20, kapasitas_parkir_mobil=4,
     )
 

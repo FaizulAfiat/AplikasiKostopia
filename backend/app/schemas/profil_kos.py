@@ -16,8 +16,6 @@ class ProfilKosUpdate(BaseModel):
     bank_atas_nama: Optional[str] = None
     tanggal_jatuh_tempo: Optional[int] = None
     masa_tenggang_hari: Optional[int] = None
-    tarif_parkir_motor: Optional[int] = None
-    tarif_parkir_mobil: Optional[int] = None
     kapasitas_parkir_motor: Optional[int] = None
     kapasitas_parkir_mobil: Optional[int] = None
 
@@ -35,8 +33,6 @@ class ProfilKosResponse(ORMModel):
     bank_atas_nama: Optional[str] = None
     tanggal_jatuh_tempo: int = 10
     masa_tenggang_hari: int = 5
-    tarif_parkir_motor: int = 0
-    tarif_parkir_mobil: int = 75000
     kapasitas_parkir_motor: int = 20
     kapasitas_parkir_mobil: int = 4
     updated_at: Optional[UTCDateTime] = None

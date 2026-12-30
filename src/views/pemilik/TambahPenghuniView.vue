@@ -131,7 +131,7 @@ async function submit() {
         </section>
 
         <p v-if="selectedRoom" class="summary">
-          Tagihan pertama sebesar <strong>{{ formatRupiah(selectedRoom.harga_dasar) }}</strong> (belum termasuk parkir) dibuat otomatis untuk bulan berjalan.
+          Tagihan pertama sebesar <strong>{{ formatRupiah(selectedRoom.harga_dasar) }}</strong> dibuat otomatis untuk bulan berjalan.
         </p>
 
         <button type="submit" class="button button--primary button--block submit" :disabled="submitting || !users.length || !rooms.length">

@@ -96,8 +96,6 @@ def isi_data(db) -> None:
         bank_atas_nama="Budi Utomo",
         tanggal_jatuh_tempo=10,
         masa_tenggang_hari=5,
-        tarif_parkir_motor=50000,
-        tarif_parkir_mobil=75000,
         kapasitas_parkir_motor=20,
         kapasitas_parkir_mobil=4,
     )

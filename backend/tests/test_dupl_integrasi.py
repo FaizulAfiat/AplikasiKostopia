@@ -192,15 +192,17 @@ def test_dupl02_06_ubah_status_tidak_valid(client, kos):
 # DUPL-03  Proses 2.0 Pengelolaan Keuangan
 # ===========================================================================
 
-def test_dupl03_01_tarif_sewa_dan_parkir_masuk_tagihan(client, kos):
+def test_dupl03_01_tarif_sewa_tanpa_parkir(client, kos):
     hp = kos["pemilik"]
     r = client.put(f"/api/v1/kamar/{kos['kamar'][0]['id']}", headers=hp, json={"harga_dasar": 1000000})
     assert r.status_code == 200 and r.json()["harga_dasar"] == 1000000
-    assert client.put("/api/v1/profil", headers=hp, json={"tarif_parkir_mobil": 100000}).status_code == 200
+    profil = client.get("/api/v1/profil", headers=hp).json()
+    assert "tarif_parkir_motor" not in profil and "tarif_parkir_mobil" not in profil
     client.post("/api/v1/kendaraan", headers=kos["fajar_h"], json={"nomor_polisi": "D 3 CC", "jenis_kendaraan": "Mobil"})
     _sewa(client, kos)
     t = _tagihan(client, kos)
-    assert t["jumlah_tagihan"] == 1100000
+    assert t["jumlah_tagihan"] == 1000000
+    assert t["komponen"] == [{"nama": "Sewa kamar A01", "jumlah": 1000000}]
 
 
 def test_dupl03_01_tarif_negatif(client, kos):

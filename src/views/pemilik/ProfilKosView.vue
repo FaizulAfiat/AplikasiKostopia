@@ -18,13 +18,11 @@ const DEFAULTS = {
   bank_atas_nama: '',
   tanggal_jatuh_tempo: 10,
   masa_tenggang_hari: 5,
-  tarif_parkir_motor: 0,
-  tarif_parkir_mobil: 75000,
   kapasitas_parkir_motor: 20,
   kapasitas_parkir_mobil: 4,
 }
 const TEXT_FIELDS = ['nama_kos', 'alamat_lengkap', 'deskripsi', 'nomor_telepon_pengelola', 'bank_nama', 'bank_nomor_rekening', 'bank_atas_nama']
-const INT_FIELDS = ['tanggal_jatuh_tempo', 'masa_tenggang_hari', 'tarif_parkir_motor', 'tarif_parkir_mobil', 'kapasitas_parkir_motor', 'kapasitas_parkir_mobil']
+const INT_FIELDS = ['tanggal_jatuh_tempo', 'masa_tenggang_hari', 'kapasitas_parkir_motor', 'kapasitas_parkir_mobil']
 
 const form = reactive({ ...DEFAULTS })
 const errors = reactive({})
@@ -169,20 +167,10 @@ async function save() {
 
         <section class="panel form-stack">
           <div>
-            <h2 class="panel-title">Parkir</h2>
-            <p class="panel-desc">Motor pertama tiap penghuni gratis; tarif motor berlaku untuk motor berikutnya.</p>
+            <h2 class="panel-title">Kapasitas parkir</h2>
+            <p class="panel-desc">Batas jumlah kendaraan yang dapat didaftarkan penghuni. Tidak ada tarif parkir.</p>
           </div>
           <div class="row">
-            <label>
-              <span class="field-label">Tarif motor (Rp)</span>
-              <input v-model.number="form.tarif_parkir_motor" type="number" min="0" step="1000" inputmode="numeric" class="input" :class="{ 'is-invalid': errors.tarif_parkir_motor }">
-              <span v-if="errors.tarif_parkir_motor" class="field-error">{{ errors.tarif_parkir_motor }}</span>
-            </label>
-            <label>
-              <span class="field-label">Tarif mobil (Rp)</span>
-              <input v-model.number="form.tarif_parkir_mobil" type="number" min="0" step="1000" inputmode="numeric" class="input" :class="{ 'is-invalid': errors.tarif_parkir_mobil }">
-              <span v-if="errors.tarif_parkir_mobil" class="field-error">{{ errors.tarif_parkir_mobil }}</span>
-            </label>
             <label>
               <span class="field-label">Kapasitas motor</span>
               <input v-model.number="form.kapasitas_parkir_motor" type="number" min="0" inputmode="numeric" class="input" :class="{ 'is-invalid': errors.kapasitas_parkir_motor }">
