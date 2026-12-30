@@ -15,17 +15,19 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
+def pemilik_sudah_ada(db: Session) -> bool:
+    return db.query(User.id).filter(User.peran == PeranPengguna.pemilik).first() is not None
+
+
 # Mendaftarkan akun baru (default Penghuni; Pemilik hanya jika belum ada Pemilik)
 def register_user(db: Session, data: UserRegister) -> User:
     if get_user_by_email(db, data.email):
         raise HTTPException(status_code=400, detail="Email sudah terdaftar, silakan gunakan email lain")
-    if data.peran == PeranPengguna.pemilik:
-        sudah_ada = db.query(User).filter(User.peran == PeranPengguna.pemilik).first()
-        if sudah_ada:
-            raise HTTPException(
-                status_code=400,
-                detail="Akun Pemilik sudah ada. Sistem hanya mendukung satu pemilik kos.",
-            )
+    if data.peran == PeranPengguna.pemilik and pemilik_sudah_ada(db):
+        raise HTTPException(
+            status_code=400,
+            detail="Akun Pemilik sudah ada. Sistem hanya mendukung satu pemilik kos.",
+        )
     db_user = User(
         nama_lengkap=data.nama_lengkap.strip(),
         email=data.email.lower(),

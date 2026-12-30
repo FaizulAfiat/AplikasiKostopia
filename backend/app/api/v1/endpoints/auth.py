@@ -13,6 +13,12 @@ from app.api.v1.endpoints.deps import get_validasi_user
 router = APIRouter()
 
 
+@router.get("/status-registrasi")
+def status_registrasi(db: Session = Depends(get_db)):
+    """Cek apakah akun Pemilik sudah terdaftar agar UI registrasi dapat mengunci opsi Pemilik."""
+    return {"pemilik_terdaftar": user_services.pemilik_sudah_ada(db)}
+
+
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(user: UserRegister, db: Session = Depends(get_db)):
     """Registrasi akun. Default Penghuni; Pemilik hanya jika belum ada akun Pemilik."""

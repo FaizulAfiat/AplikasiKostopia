@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { aspirasiApi, izinApi } from '@/services/endpoints'
 import { useUiStore } from '@/stores/ui'
 import { formatDate, formatRelative, statusTone } from '@/utils/format'
-import AppHeader from '@/components/app/AppHeader.vue'
 import SegmentedTabs from '@/components/app/SegmentedTabs.vue'
 import StateBlock from '@/components/app/StateBlock.vue'
 import BottomSheet from '@/components/app/BottomSheet.vue'
@@ -115,9 +114,13 @@ onMounted(() => {
 
 <template>
   <div>
-    <AppHeader title="Layanan" subtitle="Aspirasi, perizinan & papan barang hilang.">
-      <SegmentedTabs v-model="tab" :options="tabOptions" label="Jenis layanan" />
-    </AppHeader>
+    <header class="layanan-hero">
+      <h1 class="layanan-hero__title">Layanan</h1>
+      <p class="layanan-hero__subtitle">Aspirasi, perizinan &amp; papan barang hilang.</p>
+      <div class="layanan-hero__tabs">
+        <SegmentedTabs v-model="tab" :options="tabOptions" dark label="Jenis layanan" />
+      </div>
+    </header>
 
     <div class="app-page">
       <!-- ================= Aspirasi ================= -->
@@ -225,6 +228,33 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.layanan-hero {
+  position: relative;
+  padding: calc(22px + env(safe-area-inset-top)) 16px 22px;
+  background: var(--maroon);
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
+  color: #fff;
+}
+
+.layanan-hero__title {
+  font-family: var(--font-editorial);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.layanan-hero__subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.layanan-hero__tabs {
+  margin-top: 16px;
+}
+
 .group {
   display: flex;
   flex-direction: column;

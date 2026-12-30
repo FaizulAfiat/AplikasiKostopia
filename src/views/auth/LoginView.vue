@@ -6,7 +6,6 @@ import { useUiStore } from '@/stores/ui'
 import { MIN_PASSWORD_LENGTH, isValidEmail } from '@/utils/validators'
 import AppIcon from '@/components/AppIcon.vue'
 import AppInput from '@/components/AppInput.vue'
-import BrandLogo from '@/components/BrandLogo.vue'
 import PageHeader from '@/components/PageHeader.vue'
 
 const router = useRouter()
@@ -22,6 +21,7 @@ const TEST_ACCOUNTS = {
 }
 
 const form = reactive({ email: '', password: '' })
+const selectedRole = ref(null)
 const errors = reactive({ email: '', password: '' })
 const submitting = ref(false)
 
@@ -32,6 +32,7 @@ function clearErrors() {
 
 function pickTestAccount(role) {
   const account = TEST_ACCOUNTS[role]
+  selectedRole.value = role
   form.email = account.email
   form.password = account.password
   clearErrors()
@@ -56,7 +57,7 @@ async function onSubmit() {
     router.replace({ name: auth.homeRoute })
   } catch (error) {
     if (error.isNetwork) {
-      ui.showAlert('Koneksi Terputus', `${error.message} Atur alamat server lewat "Pengaturan Server" di bawah.`, 'network')
+      ui.showAlert('Koneksi Terputus', error.message, 'network')
     } else {
       ui.showAlert('Gagal Masuk', error.message)
     }
@@ -71,31 +72,35 @@ async function onSubmit() {
   <main class="screen">
     <div>
       <PageHeader :back-to="{ name: 'splash' }">
-        <BrandLogo :size="32" />
         <span class="login__brand">KOSTOPIA</span>
       </PageHeader>
 
       <div class="login__intro">
-        <span class="eyebrow">Selamat Datang Kembali</span>
+        <span class="eyebrow">Selamat Datang</span>
         <h1 class="title-editorial login__title">Masuk ke Akun</h1>
         <p class="subtitle">Akses tagihan, kamar, perizinan, atau kelola kos Anda secara aman.</p>
       </div>
 
-      <section v-if="showTestAccounts" class="test-accounts" aria-label="Akun contoh">
-        <span class="test-accounts__icon"><AppIcon name="info" :size="14" /></span>
-        <div>
-          <h2 class="test-accounts__title">Akun contoh (data seed)</h2>
-          <p class="test-accounts__desc">
-            Peran ditentukan otomatis oleh server setelah masuk. Pilih akun contoh untuk mengisi form:
-          </p>
-          <div class="test-accounts__actions">
-            <button type="button" class="test-accounts__btn" @click="pickTestAccount('penghuni')">🧑 Penghuni (Fajar)</button>
-            <button type="button" class="test-accounts__btn test-accounts__btn--dark" @click="pickTestAccount('pemilik')">
-              🏢 Pemilik (Pak Budi)
-            </button>
-          </div>
-        </div>
-      </section>
+      <div v-if="showTestAccounts" class="login__quick-roles" aria-label="Pilih akun contoh">
+        <button
+          type="button"
+          class="login__role-btn"
+          :class="{ 'is-selected': selectedRole === 'penghuni' }"
+          :aria-pressed="selectedRole === 'penghuni'"
+          @click="pickTestAccount('penghuni')"
+        >
+          Penghuni
+        </button>
+        <button
+          type="button"
+          class="login__role-btn"
+          :class="{ 'is-selected': selectedRole === 'pemilik' }"
+          :aria-pressed="selectedRole === 'pemilik'"
+          @click="pickTestAccount('pemilik')"
+        >
+          Pemilik
+        </button>
+      </div>
 
       <form class="form" novalidate @submit.prevent="onSubmit">
         <AppInput
@@ -144,9 +149,6 @@ async function onSubmit() {
         Belum memiliki akun terdaftar?
         <RouterLink :to="{ name: 'register' }" class="link">Daftar Akun Baru</RouterLink>
       </p>
-      <p class="login__meta">
-        <RouterLink :to="{ name: 'server-settings' }" class="login__meta-link">⚙ Pengaturan Server</RouterLink>
-      </p>
     </footer>
   </main>
 </template>
@@ -160,7 +162,7 @@ async function onSubmit() {
 }
 
 .login__intro {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
 
 .login__title {
@@ -168,64 +170,41 @@ async function onSubmit() {
   font-size: 30px;
 }
 
-.test-accounts {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 14px;
-  background: rgba(251, 225, 209, 0.6);
-  border: 1px solid var(--peach);
-  border-radius: 16px;
+.login__quick-roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 24px;
 }
 
-.test-accounts__icon {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 2px;
-  border-radius: 999px;
-  background: rgba(112, 0, 32, 0.1);
-  color: var(--crimson);
-}
-
-.test-accounts__title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--sienna);
-}
-
-.test-accounts__desc {
-  margin-top: 2px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: rgba(93, 42, 26, 0.8);
-}
-
-.test-accounts__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.test-accounts__btn {
-  padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.8);
+.login__role-btn {
+  padding: 10px 14px;
+  background: #fff;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 500;
+  border-radius: var(--radius-field);
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
-.test-accounts__btn--dark {
+.login__role-btn:hover {
+  background: var(--mist);
+}
+
+.login__role-btn:active {
+  transform: scale(0.99);
+}
+
+.login__role-btn.is-selected {
   background: var(--maroon);
   border-color: var(--maroon);
   color: #fff;
+}
+
+.login__role-btn.is-selected:hover {
+  background: var(--maroon-hover);
+  border-color: var(--maroon-hover);
 }
 
 .login__options {
@@ -262,16 +241,5 @@ async function onSubmit() {
 
 .login__signup .link {
   margin-left: 4px;
-}
-
-.login__meta {
-  margin-top: 16px;
-  font-size: 11px;
-}
-
-.login__meta-link {
-  color: var(--slate);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { kamarApi, penghuniApi, profilKosApi } from '@/services/endpoints'
+import { kamarApi, penghuniApi } from '@/services/endpoints'
 import { useUiStore } from '@/stores/ui'
 import { formatRupiah, todayISO } from '@/utils/format'
 import AppHeader from '@/components/app/AppHeader.vue'
@@ -14,7 +14,6 @@ const ui = useUiStore()
 
 const users = ref([])
 const rooms = ref([])
-const inviteCode = ref('')
 const loading = ref(false)
 const error = ref(null)
 
@@ -34,7 +33,6 @@ async function load() {
 
 onMounted(() => {
   load()
-  profilKosApi.get().then((p) => (inviteCode.value = p?.kode_undangan ?? '')).catch(() => {})
 })
 
 const form = reactive({ userId: null, roomId: null, tanggal_mulai: todayISO(), lama_bulan: 6 })
@@ -69,15 +67,6 @@ async function submit() {
     submitting.value = false
   }
 }
-
-async function copyCode() {
-  try {
-    await navigator.clipboard.writeText(inviteCode.value)
-    ui.showToast('Kode undangan disalin.', 'success')
-  } catch {
-    ui.showToast(`Kode undangan: ${inviteCode.value}`, 'info')
-  }
-}
 </script>
 
 <template>
@@ -87,19 +76,14 @@ async function copyCode() {
     <form class="app-page app-page--plain" novalidate @submit.prevent="submit">
       <section class="panel panel--mist intro">
         <AppIcon name="info" :size="20" />
-        <div>
-          <p>Penghuni perlu <strong>mendaftar akun di aplikasi Kostopia</strong> terlebih dahulu. Setelah itu namanya muncul di daftar di bawah.</p>
-          <button v-if="inviteCode" type="button" class="code" @click="copyCode">
-            Kode undangan <strong>{{ inviteCode }}</strong> <AppIcon name="copy" :size="14" />
-          </button>
-        </div>
+        <p>Penghuni perlu <strong>mendaftar akun di aplikasi Kostopia</strong> terlebih dahulu. Setelah itu namanya muncul di daftar di bawah.</p>
       </section>
 
       <StateBlock :loading="loading" :error="error" :has-data="users.length + rooms.length > 0" @retry="load">
         <section class="block">
           <h2 class="section-label">1 · Pilih penghuni</h2>
           <div v-if="!users.length" class="empty-state">
-            Belum ada akun penghuni yang menunggu ditempatkan. Minta calon penghuni mendaftar di aplikasi{{ inviteCode ? ` dengan kode ${inviteCode}` : '' }}, lalu muat ulang halaman ini.
+            Belum ada akun penghuni yang menunggu ditempatkan. Minta calon penghuni mendaftar di aplikasi, lalu muat ulang halaman ini.
             <div><button type="button" class="button button--outline button--sm reload" @click="load"><AppIcon name="refresh" :size="14" /> Muat ulang</button></div>
           </div>
           <div v-else class="choices" role="radiogroup" aria-label="Penghuni">
@@ -176,18 +160,6 @@ async function copyCode() {
   flex-shrink: 0;
   margin-top: 2px;
   color: var(--crimson);
-}
-
-.code {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  padding: 6px 12px;
-  border: 1px dashed var(--slate);
-  border-radius: 10px;
-  background: #fff;
-  font-size: 13px;
 }
 
 .block {

@@ -56,9 +56,11 @@ function goBack() {
 
 .app-header--hero {
   position: relative;
-  padding-bottom: 20px;
+  padding: calc(20px + env(safe-area-inset-top)) 16px 22px;
   background: var(--maroon);
   border-bottom: 0;
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
   color: #fff;
 }
 
