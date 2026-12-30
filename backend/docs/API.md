@@ -91,8 +91,7 @@ Body `{ sandi_lama, sandi_baru (min 8) }` → 200 `{ "message": "Kata sandi berh
 `GET /profil` (login) · `POST /profil` & `PUT /profil` (Pemilik).
 Field tambahan: `bank_nama`, `bank_nomor_rekening`, `bank_atas_nama`, `tanggal_jatuh_tempo` (int, default 10),
 `masa_tenggang_hari` (int, default 5), `tarif_parkir_motor` (int, default 0 = gratis 1 motor pertama),
-`tarif_parkir_mobil` (int, default 75000), `kapasitas_parkir_motor` (default 20), `kapasitas_parkir_mobil` (default 4),
-`kode_undangan` (string, mis. `KST-8241`).
+`tarif_parkir_mobil` (int, default 75000), `kapasitas_parkir_motor` (default 20), `kapasitas_parkir_mobil` (default 4).
 
 ---
 

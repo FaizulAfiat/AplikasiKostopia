@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { aturanApi, pengumumanApi, penilaianApi } from '@/services/endpoints'
+import { aturanApi, pengumumanApi, penilaianApi, profilKosApi } from '@/services/endpoints'
 import { useResource } from '@/composables/useResource'
 import { useUiStore } from '@/stores/ui'
 import { formatDate } from '@/utils/format'
@@ -29,6 +29,11 @@ const tabOptions = [
   { value: 'aturan', label: 'Aturan' },
   { value: 'penilaian', label: 'Penilaian' },
 ]
+
+// ---------- Informasi kos ----------
+const profil = useResource(() => profilKosApi.get().catch(() => null), { initial: null })
+const kos = computed(() => profil.data.value)
+const phoneHref = computed(() => `tel:${(kos.value?.nomor_telepon_pengelola ?? '').replace(/[^\d+]/g, '')}`)
 
 // Data dimuat saat tab pertama kali dibuka
 const announcements = useResource(() => pengumumanApi.list(), { immediate: false, initial: [] })
@@ -129,6 +134,31 @@ async function submitReview() {
     </AppHeader>
 
     <div class="app-page">
+      <!-- ================= Header informasi kos ================= -->
+      <section v-if="kos" class="kos-header" aria-label="Informasi kos">
+        <div class="kos-header__top">
+          <div>
+            <p class="section-label">Informasi kos</p>
+            <h2 class="kos-header__name">{{ kos.nama_kos }}</h2>
+          </div>
+          <span class="kos-header__badge" aria-hidden="true">
+            <AppIcon name="home" :size="18" />
+          </span>
+        </div>
+
+        <p v-if="kos.alamat_lengkap" class="kos-header__address">
+          <span class="kos-header__pin" aria-hidden="true"><AppIcon name="pin" :size="14" /></span>
+          <span>{{ kos.alamat_lengkap }}</span>
+        </p>
+
+        <p v-if="kos.deskripsi" class="kos-header__desc">{{ kos.deskripsi }}</p>
+
+        <a v-if="kos.nomor_telepon_pengelola" :href="phoneHref" class="kos-header__phone">
+          <AppIcon name="phone" :size="14" />
+          <span>{{ kos.nomor_telepon_pengelola }}</span>
+        </a>
+      </section>
+
       <!-- ================= Pengumuman ================= -->
       <StateBlock
         v-if="tab === 'pengumuman'"
@@ -296,6 +326,86 @@ async function submitReview() {
 </template>
 
 <style scoped>
+.kos-header {
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-subtle);
+}
+
+.kos-header__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kos-header__name {
+  margin-top: 4px;
+  font-family: var(--font-editorial);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.kos-header__badge {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--peach);
+  color: var(--sienna);
+}
+
+.kos-header__address {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.kos-header__pin {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--crimson);
+}
+
+.kos-header__desc {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--slate);
+  white-space: pre-line;
+}
+
+.kos-header__phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 12px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--mist);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--crimson);
+  text-decoration: none;
+}
+
+.kos-header__phone:hover {
+  background: var(--peach);
+}
+
 .info-stack {
   display: flex;
   flex-direction: column;

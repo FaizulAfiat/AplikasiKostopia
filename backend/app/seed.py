@@ -100,7 +100,6 @@ def isi_data(db) -> None:
         tarif_parkir_mobil=75000,
         kapasitas_parkir_motor=20,
         kapasitas_parkir_mobil=4,
-        kode_undangan="KST-8241",
     )
     db.add(profil)
 
