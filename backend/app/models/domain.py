@@ -294,5 +294,4 @@ class ProfilKos(Base):
     tarif_parkir_mobil = Column(Integer, default=75000)
     kapasitas_parkir_motor = Column(Integer, default=20)
     kapasitas_parkir_mobil = Column(Integer, default=4)
-    kode_undangan = Column(String, nullable=True)
     updated_at = Column(DateTime, default=sekarang, onupdate=sekarang)

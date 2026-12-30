@@ -22,9 +22,8 @@ const DEFAULTS = {
   tarif_parkir_mobil: 75000,
   kapasitas_parkir_motor: 20,
   kapasitas_parkir_mobil: 4,
-  kode_undangan: '',
 }
-const TEXT_FIELDS = ['nama_kos', 'alamat_lengkap', 'deskripsi', 'nomor_telepon_pengelola', 'bank_nama', 'bank_nomor_rekening', 'bank_atas_nama', 'kode_undangan']
+const TEXT_FIELDS = ['nama_kos', 'alamat_lengkap', 'deskripsi', 'nomor_telepon_pengelola', 'bank_nama', 'bank_nomor_rekening', 'bank_atas_nama']
 const INT_FIELDS = ['tanggal_jatuh_tempo', 'masa_tenggang_hari', 'tarif_parkir_motor', 'tarif_parkir_mobil', 'kapasitas_parkir_motor', 'kapasitas_parkir_mobil']
 
 const form = reactive({ ...DEFAULTS })
@@ -88,7 +87,6 @@ async function save() {
     const v = String(form[key] ?? '').trim()
     body[key] = v || null
   })
-  if (body.kode_undangan) body.kode_undangan = body.kode_undangan.toUpperCase()
   INT_FIELDS.forEach((key) => (body[key] = Math.round(Number(form[key]))))
   try {
     const result = exists.value ? await profilKosApi.update(body) : await profilKosApi.create(body)
@@ -102,9 +100,6 @@ async function save() {
   }
 }
 
-function generateCode() {
-  form.kode_undangan = `KST-${Math.floor(1000 + Math.random() * 9000)}`
-}
 </script>
 
 <template>
@@ -201,17 +196,6 @@ function generateCode() {
           </div>
         </section>
 
-        <section class="panel form-stack">
-          <div>
-            <h2 class="panel-title">Kode undangan</h2>
-            <p class="panel-desc">Dibagikan ke calon penghuni saat mendaftar di aplikasi.</p>
-          </div>
-          <div class="code-row">
-            <input v-model="form.kode_undangan" type="text" class="input" maxlength="20" placeholder="KST-8241" aria-label="Kode undangan">
-            <button type="button" class="button button--outline" @click="generateCode"><AppIcon name="refresh" :size="16" /> Buat</button>
-          </div>
-        </section>
-
         <button type="submit" class="button button--primary button--block submit" :disabled="saving">
           {{ saving ? 'Menyimpan…' : exists ? 'Simpan Perubahan' : 'Buat Profil Kos' }}
         </button>
@@ -242,18 +226,6 @@ function generateCode() {
 
 .row .field-label {
   font-size: 13px;
-}
-
-.code-row {
-  display: flex;
-  gap: 8px;
-}
-
-.code-row .input {
-  flex: 1;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .notice {

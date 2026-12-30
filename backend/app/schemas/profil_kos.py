@@ -20,7 +20,6 @@ class ProfilKosUpdate(BaseModel):
     tarif_parkir_mobil: Optional[int] = None
     kapasitas_parkir_motor: Optional[int] = None
     kapasitas_parkir_mobil: Optional[int] = None
-    kode_undangan: Optional[str] = None
 
 # Skema untuk merender data saat diminta oleh Frontend (GET)
 class ProfilKosResponse(ORMModel):
@@ -40,5 +39,4 @@ class ProfilKosResponse(ORMModel):
     tarif_parkir_mobil: int = 75000
     kapasitas_parkir_motor: int = 20
     kapasitas_parkir_mobil: int = 4
-    kode_undangan: Optional[str] = None
     updated_at: Optional[UTCDateTime] = None
