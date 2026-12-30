@@ -6,7 +6,6 @@ import { keuanganApi, tagihanApi } from '@/services/endpoints'
 import { useUiStore } from '@/stores/ui'
 import { formatDate, formatRupiah, statusTone, todayISO } from '@/utils/format'
 import { billMeta, buildMonthOptions, monthRange } from '@/utils/keuangan'
-import AppHeader from '@/components/app/AppHeader.vue'
 import SegmentedTabs from '@/components/app/SegmentedTabs.vue'
 import StateBlock from '@/components/app/StateBlock.vue'
 import BottomSheet from '@/components/app/BottomSheet.vue'
@@ -214,9 +213,13 @@ async function downloadRecap() {
 
 <template>
   <div>
-    <AppHeader title="Keuangan" subtitle="Verifikasi pembayaran & laporan kas kos.">
-      <SegmentedTabs v-model="tab" :options="tabOptions" label="Bagian keuangan" />
-    </AppHeader>
+    <header class="keu-hero">
+      <h1 class="keu-hero__title">Keuangan</h1>
+      <p class="keu-hero__subtitle">Verifikasi pembayaran &amp; laporan kas kos.</p>
+      <div class="keu-hero__tabs">
+        <SegmentedTabs v-model="tab" :options="tabOptions" dark label="Bagian keuangan" />
+      </div>
+    </header>
 
     <!-- ================= Verifikasi ================= -->
     <div v-if="tab === 'verifikasi'" class="app-page">
@@ -388,6 +391,33 @@ async function downloadRecap() {
 </template>
 
 <style scoped>
+.keu-hero {
+  position: relative;
+  padding: calc(22px + env(safe-area-inset-top)) 16px 22px;
+  background: var(--maroon);
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
+  color: #fff;
+}
+
+.keu-hero__title {
+  font-family: var(--font-editorial);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.keu-hero__subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.keu-hero__tabs {
+  margin-top: 16px;
+}
+
 .pill-scroll {
   display: flex;
   gap: 8px;

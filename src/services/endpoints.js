@@ -7,6 +7,7 @@ import { compressImageToBlob } from '@/utils/image'
 
 // ---------- Auth & akun ----------
 export const authApi = {
+  registerStatus: () => api.get('/auth/status-registrasi'),
   register: (data) => api.post('/auth/register', data),
   login: (email, password) => api.post('/auth/login', { email, password }),
   forgotPassword: (email) => api.post('/auth/lupa-sandi', { email }),

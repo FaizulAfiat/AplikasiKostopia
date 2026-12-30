@@ -15,26 +15,36 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
-# Pendaftaran publik hanya menerima akun Penghuni.
+def pemilik_sudah_ada(db: Session) -> bool:
+    return db.query(User.id).filter(User.peran == PeranPengguna.pemilik).first() is not None
+
+
+# Mendaftarkan akun baru (default Penghuni; Pemilik hanya jika belum ada Pemilik)
 def register_user(db: Session, data: UserRegister) -> User:
     if get_user_by_email(db, data.email):
         raise HTTPException(status_code=400, detail="Email sudah terdaftar, silakan gunakan email lain")
-    if data.peran == PeranPengguna.pemilik:
+    if data.peran == PeranPengguna.pemilik and pemilik_sudah_ada(db):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Pendaftaran akun Pemilik tidak tersedia secara publik.",
+            status_code=400,
+            detail="Akun Pemilik sudah ada. Sistem hanya mendukung satu pemilik kos.",
         )
     db_user = User(
         nama_lengkap=data.nama_lengkap.strip(),
         email=data.email.lower(),
         nomor_telepon=data.nomor_telepon,
         password_hash=hash_password(data.password),
-        peran=PeranPengguna.penghuni,
+        peran=data.peran,
     )
     db.add(db_user)
     db.commit()
     db.refresh(db_user)
     return db_user
+
+
+# Kompatibilitas dengan kode lama: mendaftarkan akun pemilik
+def create_pemilik(db: Session, user: UserRegister) -> User:
+    user.peran = PeranPengguna.pemilik
+    return register_user(db, user)
 
 
 # Mengecek email & password saat login; mengembalikan user jika benar, False jika salah
@@ -68,7 +78,7 @@ def ganti_sandi(db: Session, user: User, sandi_lama: str, sandi_baru: str) -> No
 
 
 def lupa_sandi(db: Session, email: str) -> None:
-    """Belum ada pengiriman email sungguhan; permintaan hanya dicatat ke log."""
+    """Belum ada pengiriman email sungguhan; permintaan hanya dicatat ke log server."""
     user = get_user_by_email(db, email)
     if user:
         logger.warning("Permintaan reset kata sandi untuk %s (user id %s)", user.email, user.id)

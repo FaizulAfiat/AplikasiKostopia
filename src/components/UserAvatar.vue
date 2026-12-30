@@ -5,7 +5,7 @@ import { initials } from '@/utils/format'
 const props = defineProps({
   name: { type: String, default: '' },
   size: { type: Number, default: 36 },
-  /** crimson | maroon | soft */
+  /** crimson | maroon | peach | soft */
   tone: { type: String, default: 'soft' },
 })
 
@@ -42,6 +42,11 @@ const letters = computed(() => initials(props.name) || '?')
 .avatar--maroon {
   background: var(--maroon);
   color: #fff;
+}
+
+.avatar--peach {
+  background: var(--peach);
+  color: var(--maroon);
 }
 
 .avatar--soft {

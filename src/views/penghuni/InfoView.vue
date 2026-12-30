@@ -115,7 +115,7 @@ async function submitReview() {
 
 <template>
   <div>
-    <AppHeader hero title="Info Kos" subtitle="Pengumuman dari pemilik, tata tertib yang berlaku, dan penilaian Anda.">
+    <AppHeader hero title="Info Kos">
       <SegmentedTabs v-model="tab" :options="tabOptions" dark label="Bagian info kos" />
     </AppHeader>
 

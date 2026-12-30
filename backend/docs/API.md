@@ -43,11 +43,13 @@ Semua endpoint berawalan `/api/v1`. Semua body & respons JSON (kecuali unggah fi
 ## 1. Autentikasi & profil — `/auth`
 
 ### `POST /auth/register` (publik)
-Body: `{ nama_lengkap, email, nomor_telepon, password (min 8) }`
-- Pendaftaran publik selalu membuat akun `"Penghuni"`; akun Pemilik disediakan melalui proses administrasi/seed, bukan registrasi publik.
-- Jika payload mencoba menetapkan `peran: "Pemilik"` → 403 `"Pendaftaran akun Pemilik tidak tersedia secara publik."`.
+Body: `{ nama_lengkap, email, nomor_telepon, password (min 8), peran? }`
+- `peran` default `"Penghuni"`. `"Pemilik"` hanya boleh jika belum ada akun Pemilik (sistem satu properti) → selain itu 400 `"Akun Pemilik sudah ada. Sistem hanya mendukung satu pemilik kos."`.
 - Email duplikat → 400 `"Email sudah terdaftar, silakan gunakan email lain"`.
 - Respons 201: `UserOut`.
+
+### `GET /auth/status-registrasi` (publik)
+→ 200 `{ "pemilik_terdaftar": true | false }` (dipakai UI registrasi untuk mengunci pilihan Pemilik).
 
 ### `POST /auth/login` (publik)
 Body `{ email, password }` → 200:

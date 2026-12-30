@@ -1,18 +1,14 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { kendaraanApi, penghuniApi, profilKosApi } from '@/services/endpoints'
-import { useUiStore } from '@/stores/ui'
+import { kendaraanApi, penghuniApi } from '@/services/endpoints'
 import { formatDate, statusTone } from '@/utils/format'
-import AppHeader from '@/components/app/AppHeader.vue'
-import SegmentedTabs from '@/components/app/SegmentedTabs.vue'
 import StateBlock from '@/components/app/StateBlock.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 
 const route = useRoute()
-const ui = useUiStore()
 
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const q = ref(search.value.trim())
@@ -46,13 +42,11 @@ watch(search, (value) => {
 watch(q, load)
 onBeforeUnmount(() => clearTimeout(timer))
 
-// Ringkasan: profil kos (kode undangan) & parkir
-const profil = ref(null)
+// Ringkasan parkir
 const parking = ref(null)
 
 onMounted(() => {
   load()
-  profilKosApi.get().then((p) => (profil.value = p)).catch(() => {})
   kendaraanApi.summary().then((s) => (parking.value = s)).catch(() => {})
 })
 
@@ -64,6 +58,9 @@ const counts = computed(() => {
   })
   return c
 })
+
+const activeCount = computed(() => counts.value.Aktif + counts.value['Masa Tenggang'])
+const graceCount = computed(() => counts.value['Masa Tenggang'])
 
 const tabs = computed(() =>
   ['Semua', 'Aktif', 'Masa Tenggang', 'Sudah Keluar'].map((value) => ({
@@ -77,22 +74,8 @@ const filtered = computed(() =>
   status.value === 'Semua' ? rows.value : rows.value.filter((r) => r.sewa?.status_sewa === status.value),
 )
 
-const subtitle = computed(() => {
-  const active = counts.value.Aktif + counts.value['Masa Tenggang']
-  const parts = [`${active} penghuni aktif`]
-  if (profil.value?.kode_undangan) parts.push(`Kode undangan ${profil.value.kode_undangan}`)
-  return parts.join(' · ')
-})
-
-async function copyCode() {
-  const code = profil.value?.kode_undangan
-  if (!code) return
-  try {
-    await navigator.clipboard.writeText(code)
-    ui.showToast(`Kode undangan ${code} disalin.`, 'success')
-  } catch {
-    ui.showToast(`Kode undangan: ${code}`, 'info')
-  }
+function onStatusPillClick() {
+  status.value = graceCount.value > 0 ? 'Masa Tenggang' : 'Aktif'
 }
 
 function plates(row) {
@@ -102,15 +85,22 @@ function plates(row) {
 
 <template>
   <div>
-    <AppHeader title="Penghuni & Kamar" :subtitle="subtitle">
-      <template v-if="profil?.kode_undangan" #actions>
-        <button type="button" class="code-btn" aria-label="Salin kode undangan" @click="copyCode">
-          <AppIcon name="copy" :size="18" />
-        </button>
-      </template>
-    </AppHeader>
+    <header class="penghuni-hero">
+      <p class="penghuni-hero__eyebrow">{{ activeCount }} penghuni aktif</p>
+      <h1 class="penghuni-hero__title">Penghuni &amp; Kamar</h1>
+      <button
+        type="button"
+        class="penghuni-pill"
+        :class="{ 'is-calm': !graceCount }"
+        @click="onStatusPillClick"
+      >
+        <span class="penghuni-pill__dot" aria-hidden="true" />
+        <span v-if="graceCount > 0">{{ graceCount }} masa tenggang</span>
+        <span v-else>Semua status aktif</span>
+      </button>
+    </header>
 
-    <div class="app-page">
+    <div class="app-page penghuni-page">
       <div class="mini-stats" aria-label="Ringkasan penghuni">
         <div class="mini-stat"><span>Aktif</span><strong>{{ counts.Aktif }}</strong></div>
         <div class="mini-stat"><span>Tenggang</span><strong class="is-warn">{{ counts['Masa Tenggang'] }}</strong></div>
@@ -130,7 +120,20 @@ function plates(row) {
         <input v-model="search" type="search" class="input" placeholder="Cari nama, kamar, atau plat nomor...">
       </label>
 
-      <SegmentedTabs v-model="status" :options="tabs" label="Filter status sewa" />
+      <div class="pill-scroll" role="tablist" aria-label="Filter status sewa">
+        <button
+          v-for="tab in tabs"
+          :key="tab.value"
+          type="button"
+          role="tab"
+          class="pill"
+          :class="{ 'is-active': status === tab.value }"
+          :aria-selected="status === tab.value"
+          @click="status = tab.value"
+        >
+          {{ tab.label }}<span class="pill__count">{{ tab.count }}</span>
+        </button>
+      </div>
 
       <StateBlock
         :loading="loading"
@@ -150,7 +153,7 @@ function plates(row) {
             class="list-card tenant-card"
             :class="{ 'is-out': row.sewa?.status_sewa === 'Sudah Keluar' }"
           >
-            <UserAvatar :name="row.user.nama_lengkap" :size="44" />
+            <UserAvatar :name="row.user.nama_lengkap" :size="44" tone="peach" />
             <div class="tenant-card__body">
               <div class="list-card__head">
                 <p class="tenant-card__name">{{ row.user.nama_lengkap }}</p>
@@ -178,22 +181,78 @@ function plates(row) {
 </template>
 
 <style scoped>
-.code-btn {
-  width: 40px;
-  height: 40px;
-  display: flex;
+.penghuni-hero {
+  position: relative;
+  padding: calc(22px + env(safe-area-inset-top)) 16px 56px;
+  background: var(--maroon);
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
+  color: #fff;
+}
+
+.penghuni-hero__eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.penghuni-hero__title {
+  margin-top: 6px;
+  font-family: var(--font-editorial);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.penghuni-pill {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border: 0;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
-  background: var(--mist);
-  color: var(--ink);
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.95);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.penghuni-pill:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.penghuni-pill:active {
+  transform: scale(0.97);
+}
+
+.penghuni-pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #f6ad7b;
+}
+
+.penghuni-pill.is-calm .penghuni-pill__dot {
+  background: #34d399;
+}
+
+.penghuni-page {
+  position: relative;
+  z-index: 2;
 }
 
 .mini-stats {
+  position: relative;
+  z-index: 3;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
+  margin-top: -54px;
 }
 
 .mini-stat {
@@ -203,6 +262,7 @@ function plates(row) {
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 16px;
+  box-shadow: 0 12px 24px -12px rgba(38, 2, 14, 0.24);
 }
 
 .mini-stat span {
@@ -219,6 +279,37 @@ function plates(row) {
 
 .mini-stat .is-warn {
   color: var(--status-warning-text);
+}
+
+.pill-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 0 16px 2px;
+  scrollbar-width: none;
+}
+
+.pill-scroll .pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill__count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mist);
+  color: var(--ink);
+  font-size: 11px;
+  text-align: center;
+}
+
+.pill.is-active .pill__count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
 
 .search {
