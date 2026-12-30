@@ -23,7 +23,16 @@ def test_login_salah(client):
 
 
 def test_register_email_duplikat_dan_pemilik_kedua(client):
+    r_awal = client.get("/api/v1/auth/status-registrasi")
+    assert r_awal.status_code == 200
+    assert r_awal.json() == {"pemilik_terdaftar": False}
+
     daftar(client, "Budi", "budi@kostopia.id", "Pemilik")
+
+    r_sesudah = client.get("/api/v1/auth/status-registrasi")
+    assert r_sesudah.status_code == 200
+    assert r_sesudah.json() == {"pemilik_terdaftar": True}
+
     r = client.post("/api/v1/auth/register", json={
         "nama_lengkap": "Budi", "email": "budi@kostopia.id", "password": "rahasia123"})
     assert r.status_code == 400

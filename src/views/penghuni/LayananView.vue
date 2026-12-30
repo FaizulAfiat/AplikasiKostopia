@@ -36,7 +36,7 @@ function dateRange(item) {
 
 <template>
   <div>
-    <AppHeader hero title="Aspirasi & Izin" subtitle="Sampaikan keluhan atau saran, dan ajukan izin ke pemilik kos.">
+    <AppHeader hero title="Aspirasi & Izin">
       <SegmentedTabs v-model="tab" :options="tabs" dark label="Jenis layanan" />
     </AppHeader>
 

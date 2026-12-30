@@ -1,10 +1,10 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { dasborApi } from '@/services/endpoints'
+import { dasborApi, pengumumanApi } from '@/services/endpoints'
 import { useResource } from '@/composables/useResource'
-import { firstName, formatDate, formatRupiah, formatShortDate, statusTone, todayISO } from '@/utils/format'
-import AppHeader from '@/components/app/AppHeader.vue'
+import { firstName, formatDate, formatRupiah, formatShortDate, statusTone, timeGreeting, todayISO } from '@/utils/format'
+import BottomSheet from '@/components/app/BottomSheet.vue'
 import StateBlock from '@/components/app/StateBlock.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -13,9 +13,14 @@ import AppIcon from '@/components/AppIcon.vue'
 const auth = useAuthStore()
 const { data, loading, error, reload } = useResource(() => dasborApi.penghuni())
 
+const greeting = computed(() => {
+  const sapaan = timeGreeting().replace(/\b\w/g, (ch) => ch.toUpperCase())
+  return `${sapaan}, ${firstName(auth.user?.nama_lengkap) || 'Penghuni'}`
+})
+
 const hasRoom = computed(() => Boolean(data.value?.kamar) && data.value?.status_sewa !== 'Sudah Keluar')
 
-const eyebrow = computed(() => {
+const roomInfo = computed(() => {
   const parts = [data.value?.nama_kos]
   const kamar = data.value?.kamar ?? auth.user?.kamar
   if (kamar && hasRoom.value) parts.push(`Kamar ${kamar}`)
@@ -51,8 +56,50 @@ const shortcuts = computed(() => [
   },
 ])
 
-const announcement = computed(() => data.value?.pengumuman_terbaru ?? null)
 const requests = computed(() => data.value?.permintaan ?? [])
+
+// ---------- Notifikasi pengumuman ----------
+const notifOpen = ref(false)
+const announcements = ref([])
+const notifLoading = ref(false)
+const notifLoaded = ref(false)
+const notifError = ref(null)
+
+const latestAnnouncement = computed(() => data.value?.pengumuman_terbaru ?? null)
+const notifItems = computed(() => {
+  if (announcements.value.length) return announcements.value.slice(0, 5)
+  return latestAnnouncement.value ? [latestAnnouncement.value] : []
+})
+const hasUnreadNotif = computed(() => {
+  if (notifLoaded.value) return announcements.value.some((item) => !item.sudah_dibaca)
+  return Boolean(latestAnnouncement.value)
+})
+
+async function fetchAnnouncements() {
+  notifLoading.value = true
+  notifError.value = null
+  try {
+    announcements.value = await pengumumanApi.list()
+    notifLoaded.value = true
+  } catch (err) {
+    notifError.value = err
+  } finally {
+    notifLoading.value = false
+  }
+}
+
+async function openNotifications() {
+  notifOpen.value = true
+  await fetchAnnouncements()
+  const unread = announcements.value.filter((item) => !item.sudah_dibaca)
+  if (!unread.length) return
+  await Promise.allSettled(unread.map((item) => pengumumanApi.markRead(item.id)))
+  announcements.value = announcements.value.map((item) => ({ ...item, sudah_dibaca: true }))
+}
+
+onMounted(() => {
+  fetchAnnouncements()
+})
 
 function requestRoute(item) {
   return { name: 'penghuni-layanan', query: item.jenis === 'Izin' ? { tab: 'izin' } : {} }
@@ -61,21 +108,35 @@ function requestRoute(item) {
 
 <template>
   <div>
-    <AppHeader hero :eyebrow="eyebrow || 'Kostopia'" :title="`Halo, ${firstName(auth.user?.nama_lengkap) || 'Penghuni'}`">
-      <template #actions>
-        <StatusBadge v-if="data?.status_sewa && hasRoom" :tone="statusTone(data.status_sewa)">{{ data.status_sewa }}</StatusBadge>
-        <RouterLink :to="{ name: 'penghuni-profil' }" class="beranda__avatar" aria-label="Profil saya">
-          <UserAvatar :name="auth.user?.nama_lengkap" :size="40" tone="crimson" />
-        </RouterLink>
-      </template>
-      <div class="beranda__hero-spacer" aria-hidden="true" />
-    </AppHeader>
+    <header class="beranda-top">
+      <RouterLink :to="{ name: 'penghuni-profil' }" class="beranda-top__profile" aria-label="Profil saya">
+        <span class="beranda-top__avatar">
+          <UserAvatar :name="auth.user?.nama_lengkap" :size="44" tone="crimson" />
+        </span>
+        <div class="beranda-top__text">
+          <span class="beranda-top__hello">Halo,</span>
+          <h1 class="beranda-top__greeting">{{ greeting }}</h1>
+        </div>
+      </RouterLink>
 
-    <div class="app-page app-page--overlap">
+      <button
+        type="button"
+        class="beranda-top__notif"
+        aria-label="Notifikasi pengumuman terbaru"
+        @click="openNotifications"
+      >
+        <span class="beranda-top__bell">
+          <AppIcon name="bell" :size="20" />
+          <span v-if="hasUnreadNotif" class="beranda-top__dot" aria-hidden="true" />
+        </span>
+      </button>
+    </header>
+
+    <div class="app-page">
       <StateBlock :loading="loading" :error="error" :has-data="Boolean(data)" @retry="reload">
         <template v-if="data">
           <!-- Belum ditempatkan di kamar -->
-          <section v-if="!hasRoom" class="panel beranda__lifted beranda__noroom">
+          <section v-if="!hasRoom" class="panel beranda__noroom">
             <span class="beranda__noroom-icon"><AppIcon name="door" :size="26" /></span>
             <h2 class="panel-title">Anda belum menempati kamar</h2>
             <p class="panel-desc">
@@ -89,7 +150,7 @@ function requestRoute(item) {
 
           <template v-else>
             <!-- Tagihan -->
-            <section class="panel beranda__lifted" aria-labelledby="bill-title">
+            <section class="panel" aria-labelledby="bill-title">
               <template v-if="bill">
                 <div class="beranda__bill-head">
                   <p id="bill-title" class="section-label">Tagihan {{ bill.periode_label }}</p>
@@ -124,7 +185,13 @@ function requestRoute(item) {
 
             <!-- Masa sewa -->
             <section v-if="lease" class="panel" aria-label="Masa sewa">
-              <p class="section-label">Masa sewa</p>
+              <div class="beranda__lease-head">
+                <div>
+                  <p class="section-label">Masa sewa</p>
+                  <p v-if="roomInfo" class="beranda__room-info">{{ roomInfo }}</p>
+                </div>
+                <StatusBadge v-if="data.status_sewa" :tone="statusTone(data.status_sewa)">{{ data.status_sewa }}</StatusBadge>
+              </div>
               <p class="beranda__lease">s/d {{ formatDate(lease.sampai) }}</p>
               <div class="beranda__progress" role="progressbar" :aria-valuenow="lease.progress" aria-valuemin="0" aria-valuemax="100">
                 <span :style="{ width: `${lease.progress}%` }" />
@@ -145,17 +212,6 @@ function requestRoute(item) {
               <span class="beranda__tile-note">{{ item.note }}</span>
             </RouterLink>
           </nav>
-
-          <!-- Pengumuman terbaru (satu-satunya kartu peach) -->
-          <RouterLink v-if="announcement" :to="{ name: 'penghuni-info' }" class="beranda__announce">
-            <div class="beranda__announce-head">
-              <p class="beranda__announce-label">Pengumuman terbaru</p>
-              <time :datetime="announcement.created_at">{{ formatDate(announcement.created_at) }}</time>
-            </div>
-            <h2 class="beranda__announce-title">{{ announcement.judul }}</h2>
-            <p class="beranda__announce-body">{{ announcement.isi_pengumuman }}</p>
-            <span class="beranda__announce-link">Semua pengumuman →</span>
-          </RouterLink>
 
           <!-- Permintaan saya -->
           <section aria-labelledby="req-title">
@@ -180,22 +236,141 @@ function requestRoute(item) {
         </template>
       </StateBlock>
     </div>
+
+    <BottomSheet
+      v-model:open="notifOpen"
+      title="Pengumuman Terbaru"
+      description="Informasi terbaru dari pemilik kos."
+    >
+      <StateBlock
+        :loading="notifLoading && !notifItems.length"
+        :error="!notifItems.length ? notifError : null"
+        :empty="!notifItems.length"
+        empty-icon="bell"
+        empty-title="Belum ada pengumuman"
+        empty-text="Pengumuman terbaru dari pemilik kos akan tampil di sini."
+        @retry="fetchAnnouncements"
+      >
+        <ul class="notif-list">
+          <li v-for="item in notifItems" :key="item.id" class="notif-item" :class="{ 'is-pinned': item.disematkan }">
+            <div class="notif-item__head">
+              <span v-if="item.disematkan" class="notif-item__pin">Disematkan</span>
+              <time :datetime="item.created_at">{{ formatDate(item.created_at) }}</time>
+            </div>
+            <h3 class="notif-item__title">{{ item.judul }}</h3>
+            <p class="notif-item__body">{{ item.isi_pengumuman }}</p>
+          </li>
+        </ul>
+        <RouterLink :to="{ name: 'penghuni-info' }" class="button button--outline button--block notif-more" @click="notifOpen = false">
+          Lihat semua pengumuman
+        </RouterLink>
+      </StateBlock>
+    </BottomSheet>
   </div>
 </template>
 
 <style scoped>
-.beranda__hero-spacer {
-  height: 28px;
+.beranda-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(20px + env(safe-area-inset-top)) 16px 22px;
+  background: var(--maroon);
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
+  color: #fff;
 }
 
-.beranda__avatar {
+.beranda-top__profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.beranda-top__avatar {
+  flex-shrink: 0;
   display: inline-flex;
   border-radius: 999px;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
-.beranda__lifted {
-  box-shadow: 0 14px 30px -14px rgba(38, 2, 14, 0.35);
+.beranda-top__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.beranda-top__hello {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.beranda-top__greeting {
+  margin-top: 2px;
+  overflow: hidden;
+  font-family: var(--font-editorial);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.beranda-top__notif {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.beranda-top__notif:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.beranda-top__notif:active {
+  transform: scale(0.96);
+}
+
+.beranda-top__bell {
+  position: relative;
+  display: inline-flex;
+}
+
+.beranda-top__dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #f43f5e;
+  border: 2px solid var(--maroon);
+}
+
+.beranda__lease-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.beranda__room-info {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--slate);
 }
 
 .beranda__bill-head {
@@ -338,54 +513,76 @@ function requestRoute(item) {
   color: var(--slate);
 }
 
-.beranda__announce {
-  display: block;
-  padding: 22px;
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notif-item {
+  padding: 16px;
+  background: var(--fog);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.notif-item.is-pinned {
   background: var(--peach);
-  border: 1px solid var(--peach-border);
-  border-radius: var(--radius-card);
+  border-color: var(--peach-border);
+}
+
+.notif-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--slate);
+}
+
+.notif-item.is-pinned .notif-item__head {
   color: var(--sienna);
 }
 
-.beranda__announce-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.beranda__announce-label {
-  font-size: 11px;
+.notif-item__pin {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(112, 0, 32, 0.12);
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  color: var(--crimson);
 }
 
-.beranda__announce-title {
-  margin-top: 10px;
+.notif-item__title {
+  margin-top: 6px;
   font-family: var(--font-editorial);
-  font-size: 22px;
-  font-weight: 400;
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1.25;
   color: var(--ink);
 }
 
-.beranda__announce-body {
-  display: -webkit-box;
+.notif-item__body {
   margin-top: 6px;
-  overflow: hidden;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  color: var(--slate);
+  white-space: pre-line;
 }
 
-.beranda__announce-link {
-  display: inline-block;
-  margin-top: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--crimson);
+.notif-item.is-pinned .notif-item__body {
+  color: var(--sienna);
+}
+
+.notif-more {
+  width: 100%;
+  margin-top: 16px;
+  text-align: center;
 }
 
 .beranda__requests {

@@ -1,8 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { tagihanApi } from '@/services/endpoints'
 import { useResource } from '@/composables/useResource'
-import { formatDate, formatRupiah, formatShortDate, statusTone } from '@/utils/format'
+import { formatDate, formatMonth, formatRupiah, formatShortDate, statusTone } from '@/utils/format'
 import AppHeader from '@/components/app/AppHeader.vue'
 import StateBlock from '@/components/app/StateBlock.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -11,6 +11,19 @@ import AppIcon from '@/components/AppIcon.vue'
 const { data, loading, error, reload } = useResource(() => tagihanApi.list(), { initial: [] })
 
 const UNPAID = ['Belum Bayar', 'Ditolak']
+const selectedPeriod = ref('all')
+
+const periodOptions = computed(() => {
+  const map = new Map()
+  for (const bill of data.value ?? []) {
+    if (bill.periode && !map.has(bill.periode)) {
+      map.set(bill.periode, bill.periode_label || formatMonth(bill.periode))
+    }
+  }
+  return [...map.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([value, label]) => ({ value, label }))
+})
 
 // Tagihan yang perlu dibayar (paling lama dulu) di atas, lalu sisanya terbaru dulu.
 const sorted = computed(() => {
@@ -20,8 +33,13 @@ const sorted = computed(() => {
   return [...due, ...rest]
 })
 
+const filtered = computed(() => {
+  if (selectedPeriod.value === 'all') return sorted.value
+  return sorted.value.filter((t) => t.periode === selectedPeriod.value)
+})
+
 const highlightId = computed(() => {
-  const first = sorted.value[0]
+  const first = filtered.value[0]
   return first && UNPAID.includes(first.status_tagihan) ? first.id : null
 })
 
@@ -41,25 +59,31 @@ function subtitle(bill) {
 
 <template>
   <div>
-    <AppHeader
-      hero
-      title="Tagihan"
-      subtitle="Tagihan dibuat otomatis setiap tanggal 1. Bayar lewat transfer, lalu unggah fotonya di sini."
-    />
+    <AppHeader hero title="Tagihan">
+      <div class="period-filter">
+        <label for="tagihan-period" class="sr-only">Filter bulan tagihan</label>
+        <AppIcon name="calendar" :size="16" class="period-filter__icon" />
+        <select id="tagihan-period" v-model="selectedPeriod" class="period-filter__select">
+          <option value="all">All</option>
+          <option v-for="opt in periodOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+        <AppIcon name="chevron-down" :size="16" class="period-filter__chevron" />
+      </div>
+    </AppHeader>
 
     <div class="app-page">
       <StateBlock
         :loading="loading"
         :error="error"
-        :has-data="sorted.length > 0"
-        :empty="!sorted.length"
+        :has-data="filtered.length > 0"
+        :empty="!filtered.length"
         empty-icon="receipt"
-        empty-title="Belum ada tagihan"
-        empty-text="Tagihan akan muncul otomatis setelah Anda menempati kamar."
+        :empty-title="selectedPeriod === 'all' ? 'Belum ada tagihan' : 'Tidak ada tagihan'"
+        :empty-text="selectedPeriod === 'all' ? 'Tagihan akan muncul otomatis setelah Anda menempati kamar.' : 'Tidak ada log tagihan untuk bulan yang dipilih.'"
         @retry="reload"
       >
         <ul class="bills">
-          <li v-for="bill in sorted" :key="bill.id">
+          <li v-for="bill in filtered" :key="bill.id">
             <RouterLink
               :to="{ name: 'penghuni-tagihan-detail', params: { id: bill.id } }"
               class="list-card bill"
@@ -84,6 +108,51 @@ function subtitle(bill) {
 </template>
 
 <style scoped>
+.period-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.period-filter__icon,
+.period-filter__chevron {
+  position: absolute;
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.period-filter__icon {
+  left: 14px;
+}
+
+.period-filter__chevron {
+  right: 14px;
+}
+
+.period-filter__select {
+  width: 100%;
+  appearance: none;
+  padding: 11px 40px 11px 40px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-field);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+}
+
+.period-filter__select:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.period-filter__select option {
+  background: #fff;
+  color: var(--ink);
+}
+
 .bills {
   display: flex;
   flex-direction: column;

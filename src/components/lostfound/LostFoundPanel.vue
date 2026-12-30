@@ -14,9 +14,13 @@ const props = defineProps({
   /** Route form "Buat laporan" */
   createRoute: { type: Object, required: true },
   showStats: { type: Boolean, default: false },
+  /** Sembunyikan tab internal saat tab dirender di header halaman induk. */
+  hideTabs: { type: Boolean, default: false },
 })
 
-const tab = ref('Aktif')
+const emit = defineEmits(['counts'])
+
+const tab = defineModel('tab', { type: String, default: 'Aktif' })
 const query = ref('')
 const active = ref([])
 const done = ref([])
@@ -54,6 +58,8 @@ const tabs = computed(() => [
   { value: 'Selesai', label: 'Selesai', count: stats.value.done },
 ])
 
+watch(stats, (value) => emit('counts', value), { immediate: true })
+
 const items = computed(() => {
   const source = tab.value === 'Aktif' ? active.value : done.value
   const keyword = query.value.trim().toLowerCase()
@@ -82,7 +88,7 @@ defineExpose({ reload: load })
       <div class="lf-stat"><span>Selesai</span><strong>{{ stats.done }}</strong></div>
     </div>
 
-    <SegmentedTabs v-model="tab" :options="tabs" label="Filter laporan" />
+    <SegmentedTabs v-if="!hideTabs" v-model="tab" :options="tabs" label="Filter laporan" />
 
     <label class="lf-panel__search">
       <span class="sr-only">Cari barang</span>
